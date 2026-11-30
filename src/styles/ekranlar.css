@@ -337,7 +337,14 @@
 .dil-anahtar.buyuk { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-top: 8px; padding: 4px; border-radius: 16px; background: #EAE2DC; }
 .dil-anahtar.buyuk button { height: 46px; border-radius: 12px; font: 700 15px var(--font-govde); letter-spacing: 0; }
 .pf-dil-not { margin-top: 8px; font: 500 13px/1.45 var(--font-govde); color: var(--soluk); }
-@media (max-width: 380px) { .ust-sag .dil-anahtar button { min-width: 30px; padding: 0 6px; } }
+.dil-tek { display: none; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 50%; font: 800 13px var(--font-baslik); letter-spacing: .04em; color: var(--burgundy); background: rgba(112, 43, 58, .08); touch-action: manipulation; transition: transform .12s; }
+.dil-tek:active { transform: scale(.94); }
+.dil-tek.koyu, .kazanan .dil-tek, .koyu-ekran .dil-tek { color: var(--cream); background: rgba(245, 242, 237, .12); }
+/* Dar ekranda üst bardaki anahtar tek düğmeye iner (profil formundaki geniş hâl hariç) */
+@media (max-width: 519px) {
+  .dil-anahtar:not(.buyuk) { display: none; }
+  .dil-tek { display: grid; }
+}
 .tac-av { border-radius: 50%; -webkit-tap-highlight-color: transparent; }
 
 /* ---------- Açılış (W1): ilk ekran ---------- */
