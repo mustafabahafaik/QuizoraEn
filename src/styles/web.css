@@ -272,7 +272,7 @@
     box-shadow: -1px 0 0 var(--cizgi), -18px 0 40px -30px color-mix(in srgb, var(--metin) 50%, transparent); animation: panelGel .45s cubic-bezier(.2, .8, .2, 1) both;
   }
   @keyframes panelGel { from { transform: translateX(40px); opacity: 0; } }
-  .sn-baslik { display: block; padding: 0 20px; font: 800 28px var(--font-baslik); letter-spacing: -.02em; color: var(--metin); }
+  .sn-baslik { display: block; padding: 0 20px; font: 800 28px var(--font-baslik); letter-spacing: -.01em; color: var(--metin); }
   .sn-sayfa .alt-cta { right: 30px; width: 360px; }
   .sn-sayfa .alt-cta::before { content: ''; position: absolute; inset: -16px -30px -32px; z-index: -1; background: linear-gradient(to bottom, rgba(251, 248, 244, 0), var(--yuzey-acik) 30%); }
 }
