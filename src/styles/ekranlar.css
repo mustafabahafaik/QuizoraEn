@@ -326,6 +326,17 @@
 .ses-test button { min-height: 36px; padding: 0 10px; border-radius: 10px; background: rgba(245, 242, 237, .14); color: var(--cream); font: 600 12px var(--font-govde); }
 .ses-test button:active { background: var(--orange); color: var(--ink); }
 .ust2 .ses-btn { margin: -10px 0; }
+
+/* ---------- Dil anahtarı (TR / EN) ---------- */
+.dil-anahtar { flex: none; display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(112, 43, 58, .08); }
+.dil-anahtar button { min-width: 36px; height: 38px; padding: 0 8px; border-radius: 999px; font: 800 12px var(--font-baslik); letter-spacing: .04em; color: var(--burgundy); touch-action: manipulation; transition: background .2s, color .2s; }
+.dil-anahtar button[aria-checked=true] { background: var(--burgundy); color: #fff; }
+.dil-anahtar.koyu, .kazanan .dil-anahtar, .koyu-ekran .dil-anahtar { background: rgba(245, 242, 237, .12); }
+.dil-anahtar.koyu button, .kazanan .dil-anahtar button, .koyu-ekran .dil-anahtar button { color: var(--cream); }
+.dil-anahtar.koyu button[aria-checked=true], .kazanan .dil-anahtar button[aria-checked=true], .koyu-ekran .dil-anahtar button[aria-checked=true] { background: var(--cream); color: var(--burgundy); }
+.dil-anahtar.buyuk { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-top: 8px; padding: 4px; border-radius: 16px; background: #EAE2DC; }
+.dil-anahtar.buyuk button { height: 46px; border-radius: 12px; font: 700 15px var(--font-govde); letter-spacing: 0; }
+@media (max-width: 380px) { .ust-sag .dil-anahtar button { min-width: 30px; padding: 0 6px; } }
 .tac-av { border-radius: 50%; -webkit-tap-highlight-color: transparent; }
 
 /* ---------- Açılış (W1): ilk ekran ---------- */
