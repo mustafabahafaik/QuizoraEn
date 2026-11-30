@@ -1,11 +1,17 @@
-export type Sinav = 'yks' | 'lgs';
-export type Kategori = 'sayisal' | 'esit_agirlik' | 'sozel' | 'tyt' | 'lgs_sozel' | 'lgs_sayisal';
-export type Secenek = 'A' | 'B' | 'C' | 'D' | 'E';
+export type Seviye = 'a1' | 'a2' | 'b1' | 'b2';
+export type Dil = 'tr' | 'en';
+export type Secenek = 'A' | 'B' | 'C' | 'D'; // E yok: her soru 4 şıklı
+export type OyunModu = 'normal' | 'class';
 export type GameStatus = 'lobby' | 'playing' | 'finished';
+// Sinav ve Kategori KALDIRILDI → seviye + konu
+export interface OyunSecimi { level: Seviye; topic: string | null } // topic null = Karışık
+export interface TopicInfo { topic: string; questionCount: number; playable: boolean } // playable = ≥ 10 aktif soru
 export type Unsubscribe = () => void;
 export interface Profile { id: string; displayName: string; avatarKey: string | null; photoUrl: string | null }
 export interface GameInfo {
-  id: string; code: string; kategori: Kategori; sinav: Sinav; status: GameStatus; hostId: string; speedupBy: string | null;
+  id: string; code: string; level: Seviye; topic: string | null; mode: OyunModu;
+  maxPlayers: number; speedupEnabled: boolean;
+  status: GameStatus; hostId: string; speedupBy: string | null;
   startedAt: string | null; speedupAt: string | null; speedupRemainingMs: number | null;
   durationMs: number; totalQuestions: number;
   isPublic: boolean; autoStartAt: string | null;
@@ -15,7 +21,7 @@ export interface PlayerState {
   score: number; currentQ: number; correctCount: number; wrongCount: number; finished: boolean; totalTimeMs: number;
   rankKey: string; rankLabel: string;
 }
-export interface Question { position: number; ders: string; text: string; imageUrl: string | null; options: Partial<Record<Secenek, string>> }
+export interface Question { position: number; level: Seviye; topic: string; text: string; imageUrl: string | null; options: Partial<Record<Secenek, string>> }
 export interface AnswerResult { correct: boolean; points: number; correctOption: Secenek; newScore: number; finished: boolean; speedupTriggered: boolean }
 export interface RankedPlayer extends PlayerState {
   rank: number; xpGained: number; xpBefore: number; xpAfter: number;
@@ -32,16 +38,16 @@ export interface GlobalRow { userId: string; displayName: string; avatarKey: str
 export interface MyStats { xp: number; rankKey: string; rankLabel: string; nextRankLabel: string | null; xpToNext: number | null; progressPct: number; wins: number; gamesPlayed: number }
 export type ReviewOutcome = 'correct' | 'wrong' | 'blank';
 export interface ReviewItem {
-  position: number; ders: string; topic: string | null; text: string; imageUrl: string | null;
+  position: number; level: Seviye; topic: string; text: string; imageUrl: string | null;
   options: Partial<Record<Secenek, string>>;
   selected: Secenek | null; correctOption: Secenek; outcome: ReviewOutcome;
   points: number; timeMs: number | null; explanation: string | null;
 }
 export interface GameReview { items: ReviewItem[]; addedToNotebook: number } // addedToNotebook: bu yarıştan Yanlışlarım defterine giren soru sayısı
-export interface MistakeSummary { total: number; resolvedTotal: number; bySubject: { exam: Sinav; subject: string; count: number }[] }
+export interface MistakeSummary { total: number; resolvedTotal: number; byTopic: { level: Seviye; topic: string; count: number }[] }
 export interface MistakeItem {
-  questionId: string; exam: Sinav; subject: string; topic: string | null; text: string; imageUrl: string | null;
-  options: Partial<Record<Secenek, string>>; // LGS'de yalnızca A-D
+  questionId: string; level: Seviye; topic: string; text: string; imageUrl: string | null;
+  options: Partial<Record<Secenek, string>>; // yalnızca A-D
   lastAnswer: Secenek | null; // null = boş bırakılmıştı
   wrongCount: number; lastWrongAt: string; // doğru şık ve açıklama BURADA yok
 }
@@ -50,7 +56,7 @@ export interface PracticeResult { isCorrect: boolean; correctOption: Secenek; ex
 // answered = correct + wrong (boş bırakılanlar hariç); accuracy = 100 * correct / answered (0-100, 1 ondalık; answered 0 ise 0);
 // avgTimeMs: cevaplanan sorularda ortalama süre (veri yoksa 0). topic boş olan sorular 'Diğer' sayılır.
 // Günlük görevler: ilerleme o günün (Europe/Istanbul) bitmiş yarışlarından anlık hesaplanır; yalnızca ödül alımı saklanır.
-// Görev id'leri: math10, win1, correct5, friends2, notebook3, acc70, quick1, games3. Günün 3 görevi tarihe göre deterministik (herkes aynı).
+// Görev id'leri: topics2, class1, win1, correct5, friends2, notebook3, acc70, quick1, games3 (math10 kalktı). Günün 3 görevi tarihe göre deterministik (herkes aynı).
 export interface DailyTask { id: string; title: string; target: number; progress: number; xp: number; completed: boolean; claimed: boolean } // progress target ile sınırlı
 export interface DailyTasks {
   date: string; // 'YYYY-MM-DD' (Europe/Istanbul)
@@ -61,22 +67,34 @@ export interface DailyTasks {
 export interface ClaimResult { xpGained: number; newXp: number; tierBefore: string; tierAfter: string } // tier = rütbe etiketi ('Bronz I')
 export interface PerformanceStats {
   totals: { games: number; answered: number; correct: number; wrong: number; blank: number; avgTimeMs: number; accuracy: number };
-  bySubject: { exam: Sinav; subject: string; answered: number; correct: number; accuracy: number; avgTimeMs: number }[]; // answered > 0 olanlar, en çok çözülen önce
-  byTopic: { exam: Sinav; subject: string; topic: string; answered: number; correct: number; accuracy: number; lowSample: boolean }[]; // lowSample: answered < 3; önce yeterli örnekliler (doğruluk artan), sonra lowSample
+  byLevel: { level: Seviye; answered: number; correct: number; accuracy: number; avgTimeMs: number }[]; // answered > 0 olanlar, en çok çözülen önce
+  byTopic: { level: Seviye; topic: string; answered: number; correct: number; accuracy: number; lowSample: boolean }[]; // lowSample: answered < 3; önce yeterli örnekliler (doğruluk artan), sonra lowSample
   daily: { date: string; answered: number; correct: number }[]; // son 7 gün (Europe/Istanbul, bugün dahil, eskiden yeniye), boş gün 0; 'YYYY-MM-DD'
   streakDays: number; // üst üste yarışılan gün (bugün ya da dünden geriye)
 }
 export interface GameSnapshot { game: GameInfo; players: PlayerState[] }
+export interface ClassReport {
+  questions: {
+    position: number; topic: string; text: string; imageUrl: string | null;
+    options: Partial<Record<Secenek, string>>; correctOption: Secenek; explanation: string | null;
+    answeredCount: number; correctCount: number; blankCount: number; correctPct: number; // 0-100
+  }[]; // correctPct artan (en zor soru önce)
+  ranking: RankedPlayer[];
+}
 export interface QuizoraApi {
   ensureSession(): Promise<string>;
   getServerOffsetMs(): Promise<number>;
   getProfile(): Promise<Profile | null>;
   saveProfile(p: { displayName: string; avatarKey: string | null; photoFile?: File }): Promise<Profile>;
-  createGame(kategori: Kategori): Promise<{ gameId: string; code: string }>;
+  getTopics(level: Seviye): Promise<TopicInfo[]>;
+  createGame(sel: OyunSecimi): Promise<{ gameId: string; code: string }>;
+  createClassGame(sel: OyunSecimi, opts?: { speedupEnabled?: boolean }): Promise<{ gameId: string; code: string }>;
+  kickPlayer(gameId: string, userId: string): Promise<void>; // yalnızca host, yalnızca lobide
+  getClassReport(gameId: string): Promise<ClassReport>; // yalnızca host, yalnızca bitmiş sınıf oyununda
   joinGame(code: string): Promise<{ gameId: string }>;
   getGameByCode(code: string): Promise<GameSnapshot>;
   startGame(gameId: string): Promise<void>;
-  quickJoin(kategori: Kategori): Promise<{ gameId: string; code: string; created: boolean }>;
+  quickJoin(sel: OyunSecimi): Promise<{ gameId: string; code: string; created: boolean }>; // aynı seviye + aynı konu eşleşir
   leaveGame(gameId: string): Promise<void>;
   startIfReady(gameId: string): Promise<void>;
   getQuestion(gameId: string, position: number): Promise<Question>;
@@ -86,10 +104,10 @@ export interface QuizoraApi {
   getMyStats(): Promise<MyStats>;
   getGameReview(gameId: string): Promise<GameReview>;
   getMistakeSummary(): Promise<MistakeSummary>;
-  getMistakes(opts?: { exam?: Sinav; subject?: string; limit?: number }): Promise<MistakeItem[]>;
+  getMistakes(opts?: { level?: Seviye; topic?: string; limit?: number }): Promise<MistakeItem[]>;
   practiceAnswer(questionId: string, selected: Secenek): Promise<PracticeResult>;
   removeMistake(questionId: string): Promise<void>;
-  getPerformance(opts?: { exam?: Sinav; days?: number }): Promise<PerformanceStats>; // days: 1-365, varsayılan 30
+  getPerformance(opts?: { level?: Seviye; days?: number }): Promise<PerformanceStats>; // days: 1-365, varsayılan 30
   getDailyTasks(): Promise<DailyTasks>;
   claimDailyTask(taskId: string): Promise<ClaimResult>; // taskId: günün görevi ya da 'bonus'
   subscribeGame(gameId: string, cb: (s: GameSnapshot) => void): Unsubscribe;
