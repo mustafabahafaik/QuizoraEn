@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../lib/client'
 import type { ReviewItem } from '../types'
+import { t } from '../i18n'
 import { hataMesaji } from './hata'
 
 const DENEME = 5
@@ -41,7 +42,7 @@ export function useInceleme(gameId: string | undefined): IncelemeVerisi {
           if (iptal) return
           if (/henüz bitmedi/i.test(hataMesaji(e)) && d < DENEME) await bekle(500)
           else {
-            setHata('Sorular yüklenemedi, tekrar dene')
+            setHata(t('inceleme.yuklenemedi'))
             return
           }
         }

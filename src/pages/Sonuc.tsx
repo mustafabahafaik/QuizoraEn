@@ -9,6 +9,7 @@ import KademeRozet from '../components/KademeRozet'
 import { sinavEtiketi } from '../components/Kategoriler'
 import { UstBar } from '../components/Logo'
 import { hataMesaji } from '../hooks/hata'
+import { useDil } from '../hooks/useDil'
 import { finishGameYeniden } from '../hooks/useBitir'
 import { useGame } from '../hooks/useGame'
 import { useSes } from '../hooks/useSes'
@@ -60,6 +61,7 @@ export default function Sonuc() {
   const [isilti, setIsilti] = useState(0)
   const ses = useSes()
   const { toren, efekt } = ses
+  const { t, sayi } = useDil()
   const kilit = useRef(false)
   const bagli = useRef(true)
   useEffect(() => {
@@ -84,10 +86,10 @@ export default function Sonuc() {
         kilit.current = false
         // Yarış sürüyorsa (doğrudan /sonuc açıldıysa) bekleme ekranına dön.
         if (/henüz bitmedi/i.test(hataMesaji(e))) git(`/oyun/${code}`, { replace: true })
-        else setHata('Sonuçlar alınamadı, tekrar dene')
+        else setHata(t('sonuc.alinamadi'))
       }
     })()
-  }, [oyunId, deneme, sonuc, code, git])
+  }, [oyunId, deneme, sonuc, code, git, t])
 
   // Tören sesleri: her sıra satırına "dum", gerilim, zafer fanfarı + tezahürat; sonra kutlama döngüsü.
   useEffect(() => {
@@ -115,7 +117,7 @@ export default function Sonuc() {
   }
 
   if (loading) return <Yukleniyor />
-  if (error || !oyun) return <HataEkrani mesaj={error ?? 'Oyun bulunamadı.'} />
+  if (error || !oyun) return <HataEkrani mesaj={error ?? t('oyun.bulunamadi')} />
   if (hata && !sonuc)
     return (
       <HataEkrani
@@ -133,11 +135,11 @@ export default function Sonuc() {
         <UstBar />
         <div className="icerik px-5 pt-6">
           <h1 className="baslik">
-            Sonuçlar
+            {t('sonuc.geliyor1')}
             <br />
-            geliyor<em>…</em>
+            {t('sonuc.geliyor2')}<em>…</em>
           </h1>
-          <p className="alt-metin">Diğer oyuncular bitirince ya da süre dolunca sıralama açılacak.</p>
+          <p className="alt-metin">{t('sonuc.bekleAlt')}</p>
           <div className="yukleniyor" style={{ minHeight: 200 }}>
             <span />
           </div>
@@ -159,14 +161,14 @@ export default function Sonuc() {
       <div className="icerik">
         <section className="kazanan">
           <DevreHatlari kose="sag-ust" boyut={200} koyu zemin="#702B3A" />
-          <UstBar sag={<span className="etiket">{sinavEtiketi(oyun.kategori)} · sonuç</span>} />
+          <UstBar sag={<span className="etiket">{t('sonuc.etiket', { sinav: sinavEtiketi(oyun.kategori) })}</span>} />
           {kazanan && (
             <div className="sat">
               <button
                 type="button"
                 className={`tac-av${isilti ? ' zipla' : ''}`}
                 key={isilti}
-                aria-label={`${kazanan.displayName}: kutla`}
+                aria-label={t('sonuc.kutla', { ad: kazanan.displayName })}
                 onClick={() => {
                   efekt('isilti')
                   setIsilti(i => i + 1)
@@ -178,10 +180,10 @@ export default function Sonuc() {
                 <Avatar avatarKey={kazanan.avatarKey} photoUrl={kazanan.photoUrl} ad={kazanan.displayName} boyut={96} ben={benKazandim} />
               </button>
               <div className="min-w-0">
-                <span className="etiket">Kazanan</span>
-                <h1>{benKazandim ? 'Kazandın!' : kazanan.displayName}</h1>
+                <span className="etiket">{t('sonuc.kazanan')}</span>
+                <h1>{benKazandim ? t('sonuc.kazandin') : kazanan.displayName}</h1>
                 <div className="alt">
-                  {kazanan.score} puan · {kazanan.correctCount} doğru
+                  {t('sonuc.kazananAlt', { puan: kazanan.score, d: kazanan.correctCount })}
                 </div>
               </div>
             </div>
@@ -190,15 +192,15 @@ export default function Sonuc() {
 
         <div className="sn-panel">
         {gorevIlerledi && <GorevBandi gorev={gorevIlerledi} onAl={() => git('/menu?gorevler=ac')} />}
-        <h2 className="sn-baslik">Sonucum</h2>
+        <h2 className="sn-baslik">{t('sonuc.sonucum')}</h2>
         {ben && (
           <div className="puan-satir">
             <div>
-              <span className="etiket">Puanın</span>
+              <span className="etiket">{t('sonuc.puanin')}</span>
               <div className="puan-dev">{ben.score}</div>
             </div>
             <div className="sira-rozet">
-              {ben.rank}. <small>/ {ranking.length} oyuncu</small>
+              {ben.rank}. <small>{t('sonuc.siraOyuncu', { n: ranking.length })}</small>
             </div>
           </div>
         )}
@@ -206,34 +208,34 @@ export default function Sonuc() {
         <div className="sayaclar">
           <div className="sayac-k sk-d">
             <b>{b.correct}</b>
-            <span>Doğru</span>
+            <span>{t('sonuc.dogru')}</span>
           </div>
           <div className="sayac-k sk-y">
             <b>{b.wrong}</b>
-            <span>Yanlış</span>
+            <span>{t('sonuc.yanlis')}</span>
           </div>
           <div className="sayac-k sk-b">
             <b>{b.blank}</b>
-            <span>Boş</span>
+            <span>{t('sonuc.bos')}</span>
           </div>
         </div>
 
         <div className="fis kart">
           <div className="fis-satir">
-            <span>Doğru cevaplar ({b.correct} × 100)</span>
+            <span>{t('sonuc.dogruCevaplar', { n: b.correct })}</span>
             <b className="art">+{b.base}</b>
           </div>
           <div className="fis-satir">
-            <span>Hız bonusu</span>
+            <span>{t('sonuc.hizBonusu')}</span>
             <b className="art">+{b.bonus}</b>
           </div>
           <div className="fis-satir">
-            <span>Yanlış cezası ({b.wrong} × 25)</span>
+            <span>{t('sonuc.yanlisCezasi', { n: b.wrong })}</span>
             <b className="eks">−{b.penalty}</b>
           </div>
           <div className="fis-satir top">
-            <span>Toplam</span>
-            <span>{b.base + b.bonus - b.penalty}</span>
+            <span>{t('sonuc.toplam')}</span>
+            <span>{sayi(b.base + b.bonus - b.penalty)}</span>
           </div>
         </div>
 
@@ -248,7 +250,7 @@ export default function Sonuc() {
           <div className="rutbe-atladi" role="status">
             <KademeRozet rankKey={ben.rankKey} boyut={48} label={ben.rankLabelAfter} />
             <div>
-              <b>Rütbe atladın!</b>
+              <b>{t('menu.rutbeAtladin')}</b>
               <span>
                 {ben.rankLabelBefore} → {ben.rankLabelAfter}
               </span>
@@ -257,38 +259,38 @@ export default function Sonuc() {
         )}
 
         <div className="px-5" style={{ marginTop: 26 }}>
-          <span className="etiket">Kazandığın XP</span>
+          <span className="etiket">{t('sonuc.kazandiginXp')}</span>
         </div>
         <div className="fis kart" style={{ marginTop: 10 }}>
           {xp.total === 0 ? (
             <div className="fis-satir" style={{ border: 0 }}>
-              <span>XP için en az 2 oyunculu bir yarışta en az 1 soru cevaplamalısın.</span>
+              <span>{t('sonuc.xpKosul')}</span>
             </div>
           ) : (
             <>
               <div className="fis-satir">
-                <span>Katılım</span>
+                <span>{t('sonuc.katilim')}</span>
                 <b className="art">+{xp.participation}</b>
               </div>
               <div className="fis-satir">
-                <span>Puan (puan ÷ 10)</span>
+                <span>{t('sonuc.puanXp')}</span>
                 <b className="art">+{xp.points}</b>
               </div>
               {xp.placement > 0 && (
                 <div className="fis-satir">
-                  <span>Sıralama ({ben?.rank}.)</span>
+                  <span>{t('sonuc.siralamaXp', { n: ben?.rank ?? '' })}</span>
                   <b className="art">+{xp.placement}</b>
                 </div>
               )}
               {xp.firstFinisher > 0 && (
                 <div className="fis-satir">
-                  <span>İlk bitiren</span>
+                  <span>{t('sonuc.ilkBitiren')}</span>
                   <b className="art">+{xp.firstFinisher}</b>
                 </div>
               )}
               <div className="fis-satir top">
-                <span>Toplam</span>
-                <span>+{xp.total} XP</span>
+                <span>{t('sonuc.toplam')}</span>
+                <span>{t('ortak.artiXp', { xp: xp.total })}</span>
               </div>
             </>
           )}
@@ -297,9 +299,9 @@ export default function Sonuc() {
               <div className="flex items-baseline justify-between gap-2 text-[13px] font-semibold">
                 <span className="flex items-center gap-1.5">
                   <KademeRozet rankKey={stat.rankKey} label={stat.rankLabel} />
-                  {stat.rankLabel} · {stat.xp} XP
+                  {stat.rankLabel} · {t('ortak.xp', { xp: stat.xp })}
                 </span>
-                <span className="text-[color:var(--soluk)]">{stat.nextRankLabel ? `${stat.nextRankLabel} için ${stat.xpToNext}` : 'En üst rütbe'}</span>
+                <span className="text-[color:var(--soluk)]">{stat.nextRankLabel ? t('menu.sonrakiRutbe', { rutbe: stat.nextRankLabel, xp: stat.xpToNext ?? 0 }) : t('menu.enUstRutbe')}</span>
               </div>
               <div className="xp-cubuk">
                 <i style={{ width: `${bar}%` }} />
@@ -310,7 +312,7 @@ export default function Sonuc() {
         </div>
 
         <div className="px-5 sn-siralama-etiket" style={{ marginTop: 26 }}>
-          <span className="etiket">Sıralama</span>
+          <span className="etiket">{t('sonuc.siralama')}</span>
         </div>
         <div className="sira-liste">
           {ranking.map((r, i) => (
@@ -320,16 +322,16 @@ export default function Sonuc() {
               <div className="min-w-0">
                 <div className="ad truncate">
                   {r.displayName}
-                  {r.userId === userId ? ' (sen)' : ''}
+                  {r.userId === userId ? t('lobi.senEki') : ''}
                 </div>
                 <div className="alt2 flex items-center gap-1">
                   <KademeRozet rankKey={r.rankKey} label={r.rankLabel} boyut={14} />
-                  {r.rankLabel} · {r.correctCount}D {r.wrongCount}Y
+                  {r.rankLabel} · {t('sonuc.dy', { d: r.correctCount, y: r.wrongCount })}
                 </div>
               </div>
               <div className="p">
                 {r.score}
-                {r.xpGained > 0 && <small>+{r.xpGained} XP</small>}
+                {r.xpGained > 0 && <small>{t('ortak.artiXp', { xp: r.xpGained })}</small>}
               </div>
             </div>
           ))}
@@ -342,10 +344,10 @@ export default function Sonuc() {
       <div className="alt-cta">
         <div className="flex flex-col gap-3">
           <Button onClick={tekrarOyna} disabled={kuruluyor}>
-            {kuruluyor ? 'Lobi kuruluyor…' : 'Tekrar oyna'}
+            {t(kuruluyor ? 'menu.lobiKuruluyor' : 'sonuc.tekrarOyna')}
           </Button>
           <Button tur="uc" onClick={() => git('/menu', { replace: true })}>
-            Ana menüye dön
+            {t('ortak.anaMenuyeDon')}
           </Button>
         </div>
       </div>

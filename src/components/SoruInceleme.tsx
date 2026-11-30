@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useDil } from '../hooks/useDil'
 import type { IncelemeVerisi } from '../hooks/useInceleme'
 import type { ReviewItem, Secenek } from '../types'
 import { IkCarpi, IkTik } from './Ikon'
@@ -39,6 +40,7 @@ function Ampul() {
  */
 export default function SoruInceleme({ veri, acilacak }: { veri: IncelemeVerisi; acilacak?: { position: number; n: number } | null }) {
   const { liste, eklenen: defter, hata, tekrar } = veri
+  const { t, sn } = useDil()
   const [filtre, setFiltre] = useState<Filtre>('tumu')
   const [secili, setSecili] = useState<number | null>(null)
   const [yon, setYon] = useState<'ileri' | 'geri'>('ileri')
@@ -120,16 +122,16 @@ export default function SoruInceleme({ veri, acilacak }: { veri: IncelemeVerisi;
   const toplam = liste?.length ?? 10
 
   return (
-    <section className="inceleme" aria-label="Soruları incele" ref={bolum}>
+    <section className="inceleme" aria-label={t('inceleme.baslik')} ref={bolum}>
       <div className="inc-ust">
-        <span className="etiket">Soruları incele</span>
+        <span className="etiket">{t('inceleme.baslik')}</span>
         {liste && (
-          <div className="inc-filtre" role="tablist" aria-label="Filtre">
+          <div className="inc-filtre" role="tablist" aria-label={t('inceleme.filtre')}>
             {(
               [
-                ['tumu', 'Tümü'],
-                ['yanlis', `Yanlışlar${sayilar.yanlis ? ` ${sayilar.yanlis}` : ''}`],
-                ['bos', `Boşlar${sayilar.bos ? ` ${sayilar.bos}` : ''}`],
+                ['tumu', t('inceleme.tumu')],
+                ['yanlis', `${t('inceleme.yanlislar')}${sayilar.yanlis ? ` ${sayilar.yanlis}` : ''}`],
+                ['bos', `${t('inceleme.boslar')}${sayilar.bos ? ` ${sayilar.bos}` : ''}`],
               ] as const
             ).map(([k, ad]) => (
               <button key={k} type="button" role="tab" aria-selected={filtre === k} className="inc-cip" onClick={() => setFiltre(k)}>
@@ -144,11 +146,11 @@ export default function SoruInceleme({ veri, acilacak }: { veri: IncelemeVerisi;
         <div className="hata-kutu inc-hata" role="alert">
           {hata}{' '}
           <button type="button" className="underline" onClick={tekrar}>
-            Tekrar dene
+            {t('ortak.tekrarDene')}
           </button>
         </div>
       ) : !liste ? (
-        <ol className="inc-serit iskelet" aria-label="Yükleniyor">
+        <ol className="inc-serit iskelet" aria-label={t('ortak.yukleniyorAria')}>
           {Array.from({ length: 10 }, (_, i) => (
             <li key={i}>
               <span className="inc-no" />
@@ -158,7 +160,7 @@ export default function SoruInceleme({ veri, acilacak }: { veri: IncelemeVerisi;
         </ol>
       ) : (
         <>
-          <ol className="inc-serit" ref={serit} key={filtre} aria-label="Sorular">
+          <ol className="inc-serit" ref={serit} key={filtre} aria-label={t('inceleme.sorular')}>
             {gorunen.map((s, i) => {
               const d = durumu(s)
               return (
@@ -167,7 +169,7 @@ export default function SoruInceleme({ veri, acilacak }: { veri: IncelemeVerisi;
                     type="button"
                     className={`inc-no ${d}`}
                     aria-current={s.position === secili}
-                    aria-label={`Soru ${s.position + 1}: ${d === 'dogru' ? 'doğru' : d === 'yanlis' ? 'yanlış' : 'boş'}`}
+                    aria-label={t(d === 'dogru' ? 'inceleme.durumDogru' : d === 'yanlis' ? 'inceleme.durumYanlis' : 'inceleme.durumBos', { n: s.position + 1 })}
                     onClick={() => {
                       setYon(s.position > (secili ?? 0) ? 'ileri' : 'geri')
                       setSecili(s.position)
@@ -184,12 +186,12 @@ export default function SoruInceleme({ veri, acilacak }: { veri: IncelemeVerisi;
 
           {defter > 0 && (
             <Link to="/yanlislarim" className="inc-defter">
-              Yanlışlarım defterine {defter} soru eklendi <span aria-hidden="true">→</span>
+              {t('inceleme.deftereEklendi', { n: defter })} <span aria-hidden="true">→</span>
             </Link>
           )}
 
           {!q ? (
-            <p className="inc-bos">{filtre === 'yanlis' ? 'Hiç yanlışın yok. Harika!' : 'Boş bıraktığın soru yok.'}</p>
+            <p className="inc-bos">{t(filtre === 'yanlis' ? 'inceleme.hicYanlis' : 'inceleme.hicBos')}</p>
           ) : (
             <article
               key={q.position}
@@ -207,18 +209,18 @@ export default function SoruInceleme({ veri, acilacak }: { veri: IncelemeVerisi;
             >
               <div className="inc-baslik">
                 <span className="ders-cip">{dersAdi(q.ders)}</span>
-                {defterdekiler.has(q.position) && <span className="inc-defterde">Defterde</span>}
+                {defterdekiler.has(q.position) && <span className="inc-defterde">{t('inceleme.defterde')}</span>}
                 <span className="inc-sira">
-                  Soru {q.position + 1}/{toplam}
+                  {t('inceleme.soruSira', { n: q.position + 1, t: toplam })}
                 </span>
                 <span className={`inc-puan ${q.points > 0 ? 'art' : q.points < 0 ? 'eks' : ''}`}>
                   {q.points > 0 ? `+${q.points}` : q.points < 0 ? `−${Math.abs(q.points)}` : '0'}
-                  {q.timeMs !== null && <small> · {(q.timeMs / 1000).toFixed(1).replace('.', ',')} sn</small>}
+                  {q.timeMs !== null && <small> · {sn(q.timeMs)}</small>}
                 </span>
               </div>
 
               <div className="soru-kart inc-soru">
-                {q.outcome === 'blank' && <span className="inc-etiket bos">Boş bıraktın</span>}
+                {q.outcome === 'blank' && <span className="inc-etiket bos">{t('inceleme.bosBiraktin')}</span>}
                 {q.imageUrl && <img src={q.imageUrl} alt="" />}
                 <div className="metin">{q.text}</div>
               </div>
@@ -232,7 +234,7 @@ export default function SoruInceleme({ veri, acilacak }: { veri: IncelemeVerisi;
                         <span className="harf">{h}</span>
                         <span className="sik-metin">
                           {q.options[h]}
-                          {benim && <em className="inc-etiket">Senin cevabın</em>}
+                          {benim && <em className="inc-etiket">{t('inceleme.seninCevabin')}</em>}
                         </span>
                         {(dogru || benim) && <span className="sik-ikon">{dogru ? <IkTik boyut={16} /> : <IkCarpi boyut={16} />}</span>}
                       </div>
@@ -245,20 +247,20 @@ export default function SoruInceleme({ veri, acilacak }: { veri: IncelemeVerisi;
                   <Ampul />
                 </span>
                 <div>
-                  <b>Neden doğru?</b>
-                  <p>{q.explanation ?? 'Bu soru için açıklama henüz eklenmedi.'}</p>
+                  <b>{t('inceleme.nedenDogru')}</b>
+                  <p>{q.explanation ?? t('inceleme.aciklamaYok')}</p>
                 </div>
               </div>
 
               <div className="inc-gezin">
-                <button type="button" className="inc-ok" onClick={() => git(-1)} disabled={konum <= 0} aria-label="Önceki soru">
-                  ‹ Önceki
+                <button type="button" className="inc-ok" onClick={() => git(-1)} disabled={konum <= 0} aria-label={t('inceleme.oncekiAria')}>
+                  {t('inceleme.onceki')}
                 </button>
                 <span className="inc-konum">
                   {konum + 1} / {gorunen.length}
                 </span>
-                <button type="button" className="inc-ok" onClick={() => git(1)} disabled={konum >= gorunen.length - 1} aria-label="Sonraki soru">
-                  Sonraki ›
+                <button type="button" className="inc-ok" onClick={() => git(1)} disabled={konum >= gorunen.length - 1} aria-label={t('inceleme.sonrakiAria')}>
+                  {t('inceleme.sonraki')}
                 </button>
               </div>
             </article>
