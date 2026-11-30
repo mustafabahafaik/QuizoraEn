@@ -1,8 +1,13 @@
-/** Hata nesnesini kullanıcıya gösterilecek Türkçe metne çevirir. */
+import { t } from '../i18n'
+
+/**
+ * Hata nesnesini kullanıcıya gösterilecek metne (seçili dilde) çevirir.
+ * Sunucudan gelen diğer Türkçe mesajlar şimdilik aynen döner (çeviri eşlemesi: PROJE §6, Aşama 2).
+ */
 export function hataMesaji(e: unknown): string {
   const m = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
-  if (!m) return 'Bir şeyler ters gitti. Tekrar dene.'
-  if (/failed to fetch|network|load failed/i.test(m)) return 'Bağlantı kurulamadı. İnternetini kontrol et.'
-  if (/Oyun başlamak üzere/i.test(m)) return 'Yarış başlamak üzere, bu lobiye artık girilemiyor. Menüden Hemen Katıl ile yeni bir yarışa gir.'
+  if (!m) return t('hata.genel')
+  if (/failed to fetch|network|load failed/i.test(m)) return t('hata.baglanti')
+  if (/Oyun başlamak üzere/i.test(m)) return t('hata.baslamakUzere')
   return m
 }

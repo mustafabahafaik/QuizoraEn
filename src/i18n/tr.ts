@@ -262,6 +262,28 @@ export const tr = {
   'gorev.saatDk': '{s}s {dk}dk',
   'gorev.dk': '{dk}dk',
   'gorev.sn': '{sn}sn',
+
+  // Açılış
+  'acilis.adim1': 'Sınavını ve alanını seç',
+  'acilis.adim2': 'Lobi kur, kodu paylaş',
+  'acilis.adim3': '10 soruda hızla yarış',
+  'acilis.adim4': 'XP kazan, rütbe atla',
+  'acilis.menuyeGit': 'Menüye git',
+  'acilis.etiket': '2–5 kişilik düello',
+  'acilis.baslik1': 'Sınav değil,',
+  'acilis.baslik2': 'düello',
+  'acilis.alt': 'YKS ve LGS’ye arkadaşlarınla yarışarak hazırlan.',
+  'acilis.hemenOyna': 'Hemen oyna',
+  'acilis.ileOyna': '{sinav} ile oyna',
+  'acilis.nasilOynanir': 'Nasıl oynanır',
+
+  // Katılma
+  'join.katiliniyor': 'Katılınıyor…',
+
+  // Hata metinleri
+  'hata.genel': 'Bir şeyler ters gitti. Tekrar dene.',
+  'hata.baglanti': 'Bağlantı kurulamadı. İnternetini kontrol et.',
+  'hata.baslamakUzere': 'Yarış başlamak üzere, bu lobiye artık girilemiyor. Menüden Hemen Katıl ile yeni bir yarışa gir.',
 }
 
 export type Anahtar = keyof typeof tr

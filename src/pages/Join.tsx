@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { HataEkrani, Yukleniyor } from '../components/Durum'
 import { hataMesaji } from '../hooks/hata'
+import { useDil } from '../hooks/useDil'
 import { useSession } from '../hooks/useSession'
 import { api } from '../lib/client'
 
@@ -12,6 +13,7 @@ export default function Join() {
   const { profile, loading, error } = useSession()
   const [hata, setHata] = useState<string | null>(null)
   const basladi = useRef(false)
+  const { t } = useDil()
 
   useEffect(() => {
     if (loading || error || basladi.current) return
@@ -27,5 +29,5 @@ export default function Join() {
   }, [loading, error, profile, code, git])
 
   if (error || hata) return <HataEkrani mesaj={error ?? hata ?? ''} />
-  return <Yukleniyor sag={<span className="etiket">Katılınıyor…</span>} />
+  return <Yukleniyor sag={<span className="etiket">{t('join.katiliniyor')}</span>} />
 }

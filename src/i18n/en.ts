@@ -263,4 +263,26 @@ export const en: Record<Anahtar, string> = {
   'gorev.saatDk': '{s}h {dk}m',
   'gorev.dk': '{dk}m',
   'gorev.sn': '{sn}s',
+
+  // Landing
+  'acilis.adim1': 'Pick your exam and track',
+  'acilis.adim2': 'Create a lobby, share the code',
+  'acilis.adim3': 'Race through 10 questions',
+  'acilis.adim4': 'Earn XP, rank up',
+  'acilis.menuyeGit': 'Go to menu',
+  'acilis.etiket': '2–5 player duel',
+  'acilis.baslik1': 'Not an exam,',
+  'acilis.baslik2': 'a duel',
+  'acilis.alt': 'Prepare for YKS and LGS by racing your friends.',
+  'acilis.hemenOyna': 'Play now',
+  'acilis.ileOyna': 'Play {sinav}',
+  'acilis.nasilOynanir': 'How to play',
+
+  // Joining
+  'join.katiliniyor': 'Joining…',
+
+  // Error messages
+  'hata.genel': 'Something went wrong. Try again.',
+  'hata.baglanti': 'Couldn\'t connect. Check your internet connection.',
+  'hata.baslamakUzere': 'The race is about to start, so this lobby is closed. Use Quick Join in the menu to enter a new race.',
 }

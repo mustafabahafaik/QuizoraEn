@@ -5,7 +5,9 @@ import { BaglantiBandi } from '../components/Durum'
 import { IkOk } from '../components/Ikon'
 import Avatar from '../components/Avatar'
 import { UstBar } from '../components/Logo'
+import { useDil } from '../hooks/useDil'
 import { useSes } from '../hooks/useSes'
+import type { Anahtar } from '../i18n'
 import { useSession } from '../hooks/useSession'
 import type { Sinav } from '../types'
 
@@ -60,11 +62,11 @@ function Cerceve() {
 
 // Web'de altta ince şerit: "Nasıl oynanır" (mobilde gizli)
 const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
-const ADIMLAR = [
-  { metin: 'Sınavını ve alanını seç', ikon: <svg viewBox="0 0 24 24" {...P}><path d="M4 6h16M4 12h10M4 18h7" /></svg> },
-  { metin: 'Lobi kur, kodu paylaş', ikon: <svg viewBox="0 0 24 24" {...P}><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2" /></svg> },
-  { metin: '10 soruda hızla yarış', ikon: <svg viewBox="0 0 24 24" {...P}><circle cx="12" cy="13" r="8" /><path d="M12 9v4l3 2M9 2h6" /></svg> },
-  { metin: 'XP kazan, rütbe atla', ikon: <svg viewBox="0 0 24 24" {...P}><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M8.5 13.5L12 11l3.5 2.5" /></svg> },
+const ADIMLAR: Array<{ metin: Anahtar; ikon: React.ReactNode }> = [
+  { metin: 'acilis.adim1', ikon: <svg viewBox="0 0 24 24" {...P}><path d="M4 6h16M4 12h10M4 18h7" /></svg> },
+  { metin: 'acilis.adim2', ikon: <svg viewBox="0 0 24 24" {...P}><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2" /></svg> },
+  { metin: 'acilis.adim3', ikon: <svg viewBox="0 0 24 24" {...P}><circle cx="12" cy="13" r="8" /><path d="M12 9v4l3 2M9 2h6" /></svg> },
+  { metin: 'acilis.adim4', ikon: <svg viewBox="0 0 24 24" {...P}><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M8.5 13.5L12 11l3.5 2.5" /></svg> },
 ]
 
 function sinavOku(): Sinav {
@@ -80,6 +82,7 @@ export default function Acilis() {
   const git = useNavigate()
   const { profile, loading } = useSession()
   const { efekt } = useSes()
+  const { t } = useDil()
   const [sinav, setSinav] = useState<Sinav>('yks') // varsayılan YKS
   const [degisim, setDegisim] = useState(0) // seçim animasyonlarını yeniden oynatmak için
   const [yon, setYon] = useState<'sag' | 'sol' | null>(null)
@@ -127,9 +130,9 @@ export default function Acilis() {
         <UstBar
           sag={
             profile && (
-              <Link to="/menu" className="lp-menu-kisa" aria-label="Menüye git">
+              <Link to="/menu" className="lp-menu-kisa" aria-label={t('acilis.menuyeGit')}>
                 <Avatar avatarKey={profile.avatarKey} photoUrl={profile.photoUrl} ad={profile.displayName} boyut={28} ben />
-                <span>Menüye git</span>
+                <span>{t('acilis.menuyeGit')}</span>
               </Link>
             )
           }
@@ -139,20 +142,20 @@ export default function Acilis() {
         <div className="lp-isik" aria-hidden="true" />
         <div className="lp-hero-ic">
           <div>
-            <span className="etiket">2–5 kişilik düello</span>
+            <span className="etiket">{t('acilis.etiket')}</span>
             <h1>
-              Sınav değil,
+              {t('acilis.baslik1')}
               <br />
-              düello<em>.</em>
+              {t('acilis.baslik2')}<em>.</em>
             </h1>
-            <p className="lp-alt">YKS ve LGS’ye arkadaşlarınla yarışarak hazırlan.</p>
+            <p className="lp-alt">{t('acilis.alt')}</p>
             <button type="button" className="lp-ana-oyna lp-web-oyna" onClick={oyna} disabled={bekliyor}>
-              <span>Hemen oyna</span>
+              <span>{t('acilis.hemenOyna')}</span>
               <IkOk />
             </button>
           </div>
           <div className="lp-secim">
-            <div className="lp-sinav" role="tablist" aria-label="Sınav">
+            <div className="lp-sinav" role="tablist" aria-label={t('menu.sinav')}>
               {(['yks', 'lgs'] as const).map(s => (
                 <button
                   key={degisim && sinav === s ? `${s}-${degisim}` : s}
@@ -177,20 +180,20 @@ export default function Acilis() {
               </span>
             </p>
             <button type="button" className="lp-ana-oyna lp-mobil-oyna" onClick={oyna} disabled={bekliyor}>
-              <span>{ad} ile oyna</span>
+              <span>{t('acilis.ileOyna', { sinav: ad })}</span>
               <IkOk />
             </button>
           </div>
         </div>
       </section>
-      <ol className="lp-adimlar-serit" aria-label="Nasıl oynanır">
+      <ol className="lp-adimlar-serit" aria-label={t('acilis.nasilOynanir')}>
         {ADIMLAR.map((a, i) => (
           <li key={a.metin}>
             <span className="lp-adim-ikon" aria-hidden="true">
               {a.ikon}
             </span>
             <span>
-              <b>{i + 1}</b> {a.metin}
+              <b>{i + 1}</b> {t(a.metin)}
             </span>
           </li>
         ))}

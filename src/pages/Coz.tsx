@@ -4,6 +4,7 @@ import CalismaPaneli, { DefterTemiz } from '../components/CalismaPaneli'
 import DevreHatlari from '../components/DevreHatlari'
 import { HataEkrani, Yukleniyor } from '../components/Durum'
 import { getMistakes, tekrarSec, type MistakeItem } from '../hooks/defter'
+import { useDil } from '../hooks/useDil'
 import { useSes } from '../hooks/useSes'
 import { useWeb } from '../hooks/useWeb'
 
@@ -22,6 +23,7 @@ export default function Coz() {
   const [tur, setTur] = useState(0)
   const [hata, setHata] = useState(false)
   const { muzikModu } = useSes()
+  const { t } = useDil()
   useEffect(() => muzikModu('sakin'), [muzikModu])
 
   useEffect(() => {
@@ -36,7 +38,7 @@ export default function Coz() {
     )
   }, [sorular, dersFiltre, konuFiltre])
 
-  if (hata) return <HataEkrani mesaj="Yüklenemedi, tekrar dene." onTekrar={() => setHata(false)} />
+  if (hata) return <HataEkrani mesaj={t('ortak.yuklenemedi')} onTekrar={() => setHata(false)} />
   if (!sorular) return <Yukleniyor />
 
   return (
