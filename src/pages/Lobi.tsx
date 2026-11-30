@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import Avatar from '../components/Avatar'
 import Button from '../components/Button'
 import Cip from '../components/Cip'
-import DevreHatlari from '../components/DevreHatlari'
+import HizCizgileri from '../components/HizCizgileri'
 import { BaglantiBandi, HataEkrani, Yukleniyor } from '../components/Durum'
 import { BaslamaHalkasi, Radar } from '../components/HizliBekleme'
 import { IkGeri, IkKopya, IkSimsek, IkTik } from '../components/Ikon'
@@ -269,8 +269,8 @@ export default function Lobi() {
   return (
     <main className={`sayfa lb-sayfa${acik ? ' lb-acik' : ''}`}>
       <BaglantiBandi />
-      <DevreHatlari kose="sag-kenar" ust={404} boyut={220} />
-      <DevreHatlari kose="sol-kenar" ust={476} boyut={220} />
+      <HizCizgileri kose="sag-kenar" ust={404} boyut={220} />
+      <HizCizgileri kose="sol-kenar" ust={476} boyut={220} />
       <div className="icerik">
         <header className="ust-bar">
           <button type="button" className="geri-btn" aria-label={t('ortak.anaMenuyeDon')} onClick={geri}>
@@ -406,8 +406,8 @@ export default function Lobi() {
 
       {geriSayimGoster && (
         <div className="geri-sayim" role="status" aria-live="assertive">
-          <DevreHatlari kose="sag-kenar" ust="orta" boyut={240} koyu zemin="var(--lacivert)" hiz={1.6} />
-          <DevreHatlari kose="sol-alt" boyut={220} koyu zemin="var(--lacivert)" hiz={1.6} />
+          <HizCizgileri kose="sag-kenar" ust="orta" boyut={240} koyu hiz={1.6} />
+          <HizCizgileri kose="sol-alt" boyut={220} koyu hiz={1.6} />
           <span className="etiket gs-ust">{t('lobi.hazirOl')}</span>
           <span key={geriSayimSayi} className="sayi">
             {geriSayimSayi}

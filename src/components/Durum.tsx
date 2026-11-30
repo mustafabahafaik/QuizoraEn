@@ -4,7 +4,7 @@ import { useBaglanti } from '../hooks/useBaglanti'
 import { useDil } from '../hooks/useDil'
 import { isMock } from '../lib/client'
 import Button from './Button'
-import DevreHatlari from './DevreHatlari'
+import HizCizgileri from './HizCizgileri'
 import { UstBar } from './Logo'
 
 /** Yükleniyor ekranı. */
@@ -26,7 +26,7 @@ export function HataEkrani({ mesaj, onTekrar }: { mesaj: string; onTekrar?: () =
   const { t } = useDil()
   return (
     <main className="sayfa">
-      <DevreHatlari kose="sag-kenar" ust={120} boyut={200} />
+      <HizCizgileri kose="sag-kenar" ust={120} boyut={200} />
       <UstBar />
       <div className="icerik px-5 pt-6">
         <h1 className="baslik">

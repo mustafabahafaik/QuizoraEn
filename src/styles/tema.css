@@ -74,7 +74,7 @@
 @layer components {
   /* ---------- Sayfa kabuğu: 100dvh + safe-area ---------- */
   .sayfa { position: relative; min-height: 100dvh; padding-top: var(--safe-ust); padding-bottom: var(--safe-alt); isolation: isolate; overflow-x: hidden; }
-  .sayfa > :not(.devre) { position: relative; z-index: 1; }
+  .sayfa > :not(.hizc) { position: relative; z-index: 1; }
 
   /* ---------- Logo + üst çubuk ---------- */
   /* Logo: English Express görseli, altında sağa yaslı yatık "Quiz Arena" etiketi */
@@ -109,6 +109,12 @@
     transition: transform .08s, box-shadow .08s, background .2s;
   }
   .btn-blok { width: 100%; }
+  .btn-ic { display: inline-flex; align-items: center; justify-content: center; gap: inherit; min-width: 0; }
+  /* Ana aksiyon: logodaki gibi yatık paralelkenar (kapsayıcı -12°, içerik +12° ile dik) */
+  .btn-ana { transform: skewX(-12deg); border-radius: 10px; }
+  .btn-ana > .btn-ic { transform: skewX(12deg); }
+  /* Eğim kenarlardan ~6px taşar: tam genişlikte içeri çek */
+  .btn-ana.btn-blok { width: calc(100% - 12px); margin-left: 6px; margin-right: 6px; }
   /* Ana: marka kırmızısı. Yazı 19px/800 = WCAG büyük metin (#ED1C24 üzerinde beyaz 4.4:1 ≥ 3:1). */
   .btn-ana { background: var(--marka); color: #fff; box-shadow: 0 4px 0 var(--marka-koyu); }
   .btn-iki { background: var(--lacivert); color: #fff; box-shadow: 0 4px 0 var(--lacivert-koyu); }
@@ -118,6 +124,7 @@
   }
   .btn-ana:active:not(:disabled) { background: var(--marka-koyu); }
   .btn-ana:active:not(:disabled), .btn-iki:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
+  .btn-ana:active:not(:disabled) { transform: translateY(4px) skewX(-12deg); }
   .btn-uc { min-height: 52px; color: var(--lacivert); background: var(--kart); border: 1.5px solid var(--lacivert); }
   .btn-uc:active:not(:disabled) { background: var(--yuzey); }
   .btn:disabled { background: var(--yuzey); color: color-mix(in srgb, var(--metin) 45%, transparent); box-shadow: none; cursor: not-allowed; }
@@ -130,7 +137,11 @@
     background: var(--lacivert); color: #fff;
     font: 600 12px var(--font-govde); letter-spacing: .12em; text-transform: uppercase;
   }
-  .kart-bant .sag { margin-left: auto; opacity: .75; letter-spacing: .08em; }
+  /* Başlık: lacivert bandın solunda kırmızı yatık şerit (kapsayıcı -12°, yazı +12°) */
+  .kart-bant { padding: 0 16px 0 0; align-items: stretch; }
+  .kb-baslik { display: flex; align-items: center; margin-left: -12px; padding: 8px 18px 8px 28px; background: var(--marka-koyu); transform: skewX(-12deg); }
+  .kb-baslik > span { display: inline-flex; align-items: center; gap: 8px; transform: skewX(12deg); }
+  .kart-bant .sag { align-self: center; margin-left: auto; opacity: .8; letter-spacing: .08em; }
 
   /* ---------- Cip ---------- */
   .cip {
@@ -162,25 +173,27 @@
     background: var(--marka-koyu) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/13px no-repeat;
   }
 
-  /* ---------- DevreHatlari: kenar şeridinde dolaşan hatlar, içeriğin ALTINDA ---------- */
-  .devre { position: absolute; z-index: 0; pointer-events: none; }
-  .devre svg { display: block; width: 100%; height: 100%; overflow: visible; }
-  .devre .iz { fill: none; stroke: var(--lacivert); stroke-opacity: .22; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .devre .isiklar { filter: drop-shadow(0 0 2px var(--marka)) drop-shadow(0 0 5px var(--marka)); }
-  .devre .isik {
-    fill: none; stroke: var(--marka); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
-    stroke-dasharray: 12 200; stroke-dashoffset: 12;
-    animation: devre-akis calc(var(--s) / var(--devre-hiz, 1)) linear calc(var(--g) / var(--devre-hiz, 1)) infinite;
+  /* ---------- HizCizgileri: logodaki E'nin üç lacivert çizgisi; kenardan içeri, içeriğin ALTINDA ---------- */
+  .hizc { position: absolute; z-index: 0; pointer-events: none; display: flex; flex-direction: column; gap: var(--hc-ara); }
+  .hizc-sol { align-items: flex-start; -webkit-mask-image: linear-gradient(to right, #000 30%, transparent); mask-image: linear-gradient(to right, #000 30%, transparent); }
+  .hizc-sag { align-items: flex-end; -webkit-mask-image: linear-gradient(to left, #000 30%, transparent); mask-image: linear-gradient(to left, #000 30%, transparent); }
+  .hizc i {
+    position: relative; display: block; flex: none; height: var(--hc-kalin); overflow: hidden;
+    border-radius: 3px; background: color-mix(in srgb, var(--lacivert) 13%, transparent); transform: skewX(-12deg);
   }
-  .devre .ped {
-    stroke: var(--lacivert); stroke-opacity: .5; stroke-width: 2; transform-box: fill-box; transform-origin: center;
-    animation: devre-ped calc(var(--s) / var(--devre-hiz, 1)) linear calc(var(--g) / var(--devre-hiz, 1)) infinite;
+  /* Eğik uç ekran dışında kalsın: kenara yaslı uç biraz taşar */
+  .hizc-sol i { margin-left: calc(var(--hc-kalin) * -1); }
+  .hizc-sag i { margin-right: calc(var(--hc-kalin) * -1); }
+  .hizc.soluk { opacity: .6; }
+  .hizc.koyu i { background: rgba(255, 255, 255, .16); }
+  /* Işık: şeridin üzerinden kenardan içeri doğru geçen kırmızı parıltı */
+  .hizc i::after {
+    content: ''; position: absolute; top: 0; bottom: 0; width: 45%; left: 0;
+    background: linear-gradient(90deg, transparent, var(--marka), transparent);
+    opacity: 0; --hc-isik: .32; animation: hizc-isik calc(3.2s / var(--hc-hiz, 1)) cubic-bezier(.45, 0, .2, 1) calc(var(--i) * .22s / var(--hc-hiz, 1)) infinite;
   }
-  .devre .ped.bos { fill: var(--devre-zemin, var(--zemin)); }
-  .devre .ped.dolu { fill: var(--lacivert); fill-opacity: .45; }
-  .devre.koyu .iz { stroke: #fff; stroke-opacity: .16; }
-  .devre.koyu .ped { stroke: #fff; stroke-opacity: .4; }
-  .devre.koyu .ped.dolu { fill: var(--zemin); fill-opacity: .3; }
+  .hizc-sag i::after { animation-name: hizc-isik-sag; }
+  .hizc.koyu i::after { background: linear-gradient(90deg, transparent, #fff, transparent); --hc-isik: .4; }
 }
 
 @layer components {
@@ -231,7 +244,11 @@
     -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
     mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%); }
   .cs-koyu { --cs-metin: #fff; --cs-soluk: rgba(255, 255, 255, .78); --cs-zemin: var(--gece); --cs-iz: rgba(255, 255, 255, .15); --cs-ben: var(--kivilcim); --cs-vurgu: var(--ates); }
-  .cs-pist .iz { stroke-width: 1.6; }
+  /* Pist: avatarları birleştiren ince hat; üzerinden lacivert (2×: ateş) ışık akar */
+  .cs-pist { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .cs-pist svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .cs-pist .iz { fill: none; stroke: var(--cs-iz); stroke-width: 1.6; stroke-linecap: round; }
+  .cs-pist .isik { fill: none; stroke: var(--cs-vurgu); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 12 200; stroke-dashoffset: 12; animation: pist-akis calc(2.6s / var(--pist-hiz, 1)) linear infinite; }
   .cs-liste { list-style: none; margin: 0; padding: 0; }
   .cs-oyuncu { position: absolute; left: 0; top: 0; width: var(--slot); display: flex; justify-content: center; transition: transform .6s cubic-bezier(.34, 1.35, .5, 1); will-change: transform; z-index: 1; }
   .cs:not(.hazir) .cs-oyuncu { transition: none; }
@@ -306,17 +323,14 @@
 @keyframes ha-simsek { 0% { opacity: 0; } 12% { opacity: 1; } 30% { opacity: .15; } 45% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes ha-kim { from { opacity: 0; transform: translateY(8px); } }
 
-@keyframes devre-akis { from { stroke-dashoffset: 12; } to { stroke-dashoffset: -100; } }
-@keyframes devre-ped {
-  0%, 85% {}
-  91% { fill: var(--marka); fill-opacity: 1; stroke: var(--marka); stroke-opacity: 1; transform: scale(1.55); filter: drop-shadow(0 0 4px var(--marka)) drop-shadow(0 0 9px var(--marka)); }
-  100% {}
-}
+@keyframes pist-akis { from { stroke-dashoffset: 12; } to { stroke-dashoffset: -100; } }
+@keyframes hizc-isik { 0% { opacity: 0; transform: translateX(-110%); } 12% { opacity: var(--hc-isik); } 45%, 100% { opacity: 0; transform: translateX(240%); } }
+@keyframes hizc-isik-sag { 0% { opacity: 0; transform: translateX(240%); } 12% { opacity: var(--hc-isik); } 45%, 100% { opacity: 0; transform: translateX(-110%); } }
 @keyframes zipla { 0% { transform: scale(1); } 35% { transform: scale(1.14); } 65% { transform: scale(.96); } 100% { transform: scale(1); } }
 .zipla { animation: zipla .45s var(--zipla); }
 
-/* Hareketi azalt: animasyonlar kapanır, devre hatlarında sadece statik iz kalır */
+/* Hareketi azalt: animasyonlar kapanır; hız çizgilerinde ve pistte yalnız statik şerit kalır */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
-  .devre .isik { display: none; }
+  .hizc i::after, .cs-pist .isik { display: none; }
 }

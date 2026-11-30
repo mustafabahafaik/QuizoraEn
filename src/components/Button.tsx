@@ -24,9 +24,12 @@ export default function Button({ tur = 'ana', blok = true, ikonSol, ikonSag, cla
       }}
       {...rest}
     >
-      {ikonSol}
-      {children}
-      {ikonSag}
+      {/* İç sarmalayıcı: .btn-ana eğik olduğunda içerik ters eğimle dik durur */}
+      <span className="btn-ic">
+        {ikonSol}
+        {children}
+        {ikonSag}
+      </span>
     </button>
   )
 }

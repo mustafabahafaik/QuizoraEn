@@ -98,10 +98,10 @@ export default function CanliSerit({ oyuncular, benId, koyu = false, hizli = fal
   return (
     <div ref={kok} className={`cs${koyu ? ' cs-koyu' : ''}${hizli ? ' cs-hizli' : ''}${hazir ? ' hazir' : ''}`} style={{ '--slot': `${slot}px`, '--av': `${avatarBoy}px`, '--halka': `${halkaBoy}px` } as CSSProperties}>
       {slot > 0 && (
-        <div className={`devre cs-pist${koyu ? ' koyu' : ''}`} aria-hidden="true" style={{ inset: 0, '--devre-hiz': hizli ? 2.5 : 1 } as CSSProperties}>
+        <div className="cs-pist" aria-hidden="true" style={{ '--pist-hiz': hizli ? 2.5 : 1 } as CSSProperties}>
           <svg>
             <path className="iz" d={`M${merkez(n - 1)} ${pistY} H${merkez(0)}`} />
-            <g className="isiklar"><path className="isik" pathLength={100} d={`M${merkez(n - 1)} ${pistY} H${merkez(0)}`} style={{ '--s': '2.6s', '--g': '0s' } as CSSProperties} /></g>
+            <path className="isik" pathLength={100} d={`M${merkez(n - 1)} ${pistY} H${merkez(0)}`} />
           </svg>
         </div>
       )}

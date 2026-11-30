@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import Avatar from '../components/Avatar'
 import Button from '../components/Button'
 import Cip from '../components/Cip'
-import DevreHatlari from '../components/DevreHatlari'
+import HizCizgileri from '../components/HizCizgileri'
 import DilAnahtari from '../components/DilAnahtari'
 import { BaglantiBandi, Yukleniyor } from '../components/Durum'
 import { GorevKarti, GorevPaneli } from '../components/Gorevler'
@@ -252,8 +252,8 @@ export default function Menu() {
   return (
     <main className="sayfa mn-sayfa">
       <BaglantiBandi />
-      <DevreHatlari kose="sag-kenar" ust="orta" boyut={220} />
-      <DevreHatlari kose="sol-alt" boyut={200} />
+      <HizCizgileri kose="sag-kenar" ust="orta" boyut={220} />
+      <HizCizgileri kose="sol-alt" boyut={200} />
       <div className="icerik">
         <header className="ust-bar">
           <div className="ust-sol">
@@ -417,8 +417,7 @@ export default function Menu() {
 
         <div className="lider kart">
           <div className="kart-bant">
-            <span className="canli" />
-            {t('menu.canliSiralama')}<span className="sag">{t('menu.tumZamanlar')}</span>
+            <span className="kb-baslik"><span><span className="canli" />{t('menu.canliSiralama')}</span></span><span className="sag">{t('menu.tumZamanlar')}</span>
           </div>
           {lider === null ? (
             <div className="lider-bos">{t('ortak.yukleniyor')}</div>

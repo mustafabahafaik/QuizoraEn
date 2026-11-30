@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Button from '../components/Button'
 import CalismaPaneli, { DefterTemiz } from '../components/CalismaPaneli'
-import DevreHatlari from '../components/DevreHatlari'
+import HizCizgileri from '../components/HizCizgileri'
 import { IkCarpi, IkDefter, IkGeri } from '../components/Ikon'
 import SesButonu from '../components/SesButonu'
 import {
@@ -218,7 +218,7 @@ export default function Yanlislarim() {
 
   return (
     <main className="sayfa df-sayfa">
-      <DevreHatlari kose="sag-kenar" ust={260} boyut={200} soluk />
+      <HizCizgileri kose="sag-kenar" ust={260} boyut={200} soluk />
       <div className="icerik">
         <header className="ust-bar">
           <button type="button" className="geri-btn" aria-label={t('ortak.anaMenuyeDon')} onClick={() => git('/menu')}>

@@ -13,7 +13,7 @@ export default function Card({ bant, bantSag, className = '', children, ...rest 
     <div className={`kart ${className}`} {...rest}>
       {bant !== undefined && (
         <div className="kart-bant">
-          {bant}
+          <span className="kb-baslik"><span>{bant}</span></span>
           {bantSag !== undefined && <span className="sag">{bantSag}</span>}
         </div>
       )}

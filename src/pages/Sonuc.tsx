@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import Avatar from '../components/Avatar'
 import Button from '../components/Button'
-import DevreHatlari from '../components/DevreHatlari'
+import HizCizgileri from '../components/HizCizgileri'
 import { BaglantiBandi, HataEkrani, Yukleniyor } from '../components/Durum'
 import { Tac } from '../components/Ikon'
 import KademeRozet from '../components/KademeRozet'
@@ -161,7 +161,7 @@ export default function Sonuc() {
       <BaglantiBandi />
       <div className="icerik">
         <section className="kazanan">
-          <DevreHatlari kose="sag-ust" boyut={200} koyu zemin="var(--marka-koyu)" />
+          <HizCizgileri kose="sag-ust" boyut={200} koyu />
           <UstBar sag={<span className="etiket">{t('sonuc.etiket', { sinav: sinavEtiketi(oyun.kategori) })}</span>} />
           {kazanan && (
             <div className="sat">
