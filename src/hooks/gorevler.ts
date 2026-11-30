@@ -1,6 +1,6 @@
 // Günlük görevler: tipler types.ts'ten, fonksiyonlar client.ts'teki api'den (mock modda da gerçek
 // modda da aynı yer). Sayfalar görevleri yalnızca buradan kullanır.
-import { t } from '../i18n'
+import { anahtarMi, t } from '../i18n'
 import { api } from '../lib/client'
 import type { ClaimResult, DailyTask, DailyTasks } from '../types'
 
@@ -40,6 +40,12 @@ export const gorevHataMetni = (m: string) => (/bugünün görevi değil/i.test(m
 // ---------------------------------------------------------------------
 // Arayüz yardımcıları
 // ---------------------------------------------------------------------
+/** Görev başlığı seçili dilde, görev id'si ile ({n} = hedef). Bilinmeyen id: sunucunun başlığı aynen. */
+export function gorevBasligi(g: Pick<DailyTask, 'id' | 'title' | 'target'>): string {
+  const k = `gorev.t.${g.id}`
+  return anahtarMi(k) ? t(k, { n: g.target }) : g.title
+}
+
 /** "6s 12dk" / "12dk" / "45sn" (EN: "6h 12m" / "12m" / "45s") */
 export function kalanYaz(ms: number): string {
   const sn = Math.max(0, Math.floor(ms / 1000))

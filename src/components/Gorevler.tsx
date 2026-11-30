@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { BONUS_ID, kalanYaz, type DailyTask, type DailyTasks } from '../hooks/gorevler'
+import { BONUS_ID, gorevBasligi, kalanYaz, type DailyTask, type DailyTasks } from '../hooks/gorevler'
 import { useDil } from '../hooks/useDil'
 import type { Anahtar } from '../i18n'
 import { Konfeti } from './CalismaPaneli'
@@ -19,6 +19,8 @@ import {
 
 const IKON: Record<string, () => React.ReactNode> = {
   math10: () => <IkHesap />,
+  topics2: () => <IkHesap />,
+  class1: () => <IkKisiler />,
   win1: () => <IkKupa />,
   correct5: () => <IkOnay />,
   friends2: () => <IkKisiler />,
@@ -31,6 +33,7 @@ const IKON: Record<string, () => React.ReactNode> = {
 /** Devam eden görevin kısayolu (Menü yönlendirir): çeviri anahtarı. */
 export const KISAYOL: Record<string, Anahtar> = {
   math10: 'gorev.oyna',
+  topics2: 'gorev.oyna',
   win1: 'gorev.oyna',
   correct5: 'gorev.oyna',
   acc70: 'gorev.oyna',
@@ -96,9 +99,9 @@ function GorevSatiri({ t: g, aliniyor, onAl, onKisayol }: { t: DailyTask; aliniy
     <li className={`gp-satir ${durum}`}>
       <span className="gp-ikon">{g.claimed ? <IkTik boyut={18} /> : IKON[g.id]?.()}</span>
       <div className="gp-orta">
-        <b>{g.title}</b>
+        <b>{gorevBasligi(g)}</b>
         <div className="gp-ilerleme">
-          <span className="gp-cubuk" role="progressbar" aria-valuemin={0} aria-valuemax={g.target} aria-valuenow={g.progress} aria-label={g.title}>
+          <span className="gp-cubuk" role="progressbar" aria-valuemin={0} aria-valuemax={g.target} aria-valuenow={g.progress} aria-label={gorevBasligi(g)}>
             <i style={{ width: `${(g.progress / g.target) * 100}%` }} />
           </span>
           <small>
@@ -213,7 +216,7 @@ export function GorevBandi({ gorev, onAl }: { gorev: DailyTask; onAl: () => void
     <div className={`gorev-bandi${gorev.completed ? ' tamam' : ''}`} role="status">
       <span className="gb-ikon">{IKON[gorev.id]?.()}</span>
       <span className="gb-metin">
-        {t('gorev.ilerledi')} <b>{gorev.title}</b> ({gorev.progress}/{gorev.target}){gorev.completed ? ' ✓' : ''}
+        {t('gorev.ilerledi')} <b>{gorevBasligi(gorev)}</b> ({gorev.progress}/{gorev.target}){gorev.completed ? ' ✓' : ''}
       </span>
       {gorev.completed && !gorev.claimed && (
         <button type="button" className="gb-al" onClick={onAl}>
