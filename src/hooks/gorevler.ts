@@ -1,6 +1,7 @@
 // Günlük görevler: tipler types.ts'ten, fonksiyonlar client.ts'teki api'den (mock modda da gerçek
 // modda da aynı yer). Sayfalar görevleri yalnızca buradan kullanır.
 import { anahtarMi, t } from '../i18n'
+import { mesajiCevir } from './hata'
 import { api } from '../lib/client'
 import type { ClaimResult, DailyTask, DailyTasks } from '../types'
 
@@ -30,12 +31,12 @@ export function gorevDinle(cb: () => void): () => void {
 }
 
 // ---------------------------------------------------------------------
-// Hata metinleri (0012): bazıları gösterilmez, yalnızca liste yenilenir
+// Hata metinleri (0012): bazıları gösterilmez, yalnızca liste yenilenir. Girdi ham (Türkçe) mesajdır.
 // ---------------------------------------------------------------------
 /** 'Ödül zaten alındı' (çift tıklama / başka sekme): hata gösterme, listeyi yenile. */
 export const sessizHata = (m: string) => /zaten alındı/i.test(m)
-/** Gece yarısı geçtiyse daha anlaşılır bir metin. */
-export const gorevHataMetni = (m: string) => (/bugünün görevi değil/i.test(m) ? t('gorev.gunDegisti') : m)
+/** Gece yarısı geçtiyse daha anlaşılır bir metin; diğerleri seçili dile çevrilir. */
+export const gorevHataMetni = (m: string) => (/bugünün görevi değil/i.test(m) ? t('gorev.gunDegisti') : mesajiCevir(m))
 
 // ---------------------------------------------------------------------
 // Arayüz yardımcıları

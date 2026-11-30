@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../lib/client'
 import type { ReviewItem } from '../types'
 import { t } from '../i18n'
-import { hataMesaji } from './hata'
+import { hamMesaj } from './hata'
 
 const DENEME = 5
 const bekle = (ms: number) => new Promise(r => setTimeout(r, ms))
@@ -40,7 +40,7 @@ export function useInceleme(gameId: string | undefined): IncelemeVerisi {
           return
         } catch (e) {
           if (iptal) return
-          if (/henüz bitmedi/i.test(hataMesaji(e)) && d < DENEME) await bekle(500)
+          if (/henüz bitmedi/i.test(hamMesaj(e)) && d < DENEME) await bekle(500)
           else {
             setHata(t('inceleme.yuklenemedi'))
             return

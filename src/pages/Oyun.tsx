@@ -12,7 +12,7 @@ import { sinavEtiketi, sinavHarfleri } from '../components/Kategoriler'
 import SesButonu from '../components/SesButonu'
 import SureHalkasi from '../components/SureHalkasi'
 import { gorevAnlikKaydet } from '../hooks/gorevler'
-import { hataMesaji } from '../hooks/hata'
+import { hamMesaj, mesajiCevir } from '../hooks/hata'
 import { useDil } from '../hooks/useDil'
 import { useBitir } from '../hooks/useBitir'
 import { useCountdown } from '../hooks/useCountdown'
@@ -154,10 +154,10 @@ export default function Oyun() {
         setSoru(q)
         setSecili(null)
       } catch (e) {
-        const m = hataMesaji(e)
+        const m = hamMesaj(e)
         isteniyor.current = null
         if (/başlamadı/i.test(m)) window.setTimeout(() => setDeneme(d => d + 1), 600) // saat farkı: biraz sonra yine dene
-        else if (!/süre doldu|oyun bitti/i.test(m)) setHata(m)
+        else if (!/süre doldu|oyun bitti/i.test(m)) setHata(mesajiCevir(m))
       }
     },
     [oyun],
@@ -190,13 +190,13 @@ export default function Oyun() {
         setPos(soru.position + 1)
       }, GERI_BILDIRIM_MS + CIKIS_MS)
     } catch (e) {
-      const m = hataMesaji(e)
+      const m = hamMesaj(e)
       setSecili(null)
       if (/zaten cevaplandı|sıra dışı/i.test(m)) {
         setPos(me ? Math.max(me.currentQ, soru.position + 1) : soru.position + 1) // sunucu önde: sıradakine geç
         if (me && me.currentQ >= toplam) setBitirdim(true)
       } else if (!/süre doldu|oyun bitti/i.test(m)) {
-        setHata(m)
+        setHata(mesajiCevir(m))
       }
     } finally {
       gonderiliyor.current = false

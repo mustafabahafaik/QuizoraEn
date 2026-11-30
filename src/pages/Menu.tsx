@@ -14,7 +14,7 @@ import SesButonu from '../components/SesButonu'
 import { KATEGORILER, KategoriIkon, kategoriBul } from '../components/Kategoriler'
 import { getMistakeSummary } from '../hooks/defter'
 import { BONUS_ID, claimDailyTask, gorevHataMetni, sessizHata } from '../hooks/gorevler'
-import { hataMesaji } from '../hooks/hata'
+import { hamMesaj, hataMesaji } from '../hooks/hata'
 import { useDil } from '../hooks/useDil'
 import { useGorevler } from '../hooks/useGorevler'
 import { useSes } from '../hooks/useSes'
@@ -159,7 +159,7 @@ export default function Menu() {
       if (r.tierAfter !== r.tierBefore) setRutbeAtladi(yeni ?? (stat ? { ...stat, rankLabel: r.tierAfter, rankKey: etikettenAnahtar(r.tierAfter) ?? stat.rankKey } : null))
       if (id === BONUS_ID) setKutlama(true)
     } catch (e) {
-      const m = hataMesaji(e)
+      const m = hamMesaj(e)
       if (!sessizHata(m)) setTost(gorevHataMetni(m))
       gorev.yenile()
     } finally {

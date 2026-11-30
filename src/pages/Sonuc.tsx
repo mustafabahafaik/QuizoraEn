@@ -8,7 +8,7 @@ import { Tac } from '../components/Ikon'
 import KademeRozet from '../components/KademeRozet'
 import { sinavEtiketi } from '../components/Kategoriler'
 import { UstBar } from '../components/Logo'
-import { hataMesaji } from '../hooks/hata'
+import { hamMesaj, hataMesaji } from '../hooks/hata'
 import { useDil } from '../hooks/useDil'
 import { finishGameYeniden } from '../hooks/useBitir'
 import { useGame } from '../hooks/useGame'
@@ -86,7 +86,7 @@ export default function Sonuc() {
         if (!bagli.current) return
         kilit.current = false
         // Yarış sürüyorsa (doğrudan /sonuc açıldıysa) bekleme ekranına dön.
-        if (/henüz bitmedi/i.test(hataMesaji(e))) git(`/oyun/${code}`, { replace: true })
+        if (/henüz bitmedi/i.test(hamMesaj(e))) git(`/oyun/${code}`, { replace: true })
         else setHata(t('sonuc.alinamadi'))
       }
     })()
