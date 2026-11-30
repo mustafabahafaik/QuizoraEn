@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { useDil } from '../hooks/useDil'
+import DilAnahtari from './DilAnahtari'
 import { IkGeri } from './Ikon'
 import SesButonu from './SesButonu'
 
 /** "quizora." logosu: Outfit 800, mobilde 32px, web'de 38px; turuncu nokta yazıyla orantılı. Ana sayfaya götürür. */
 export default function Logo({ className = '' }: { className?: string }) {
+  const { t } = useDil()
   return (
-    <Link to="/" className={`logo ${className}`} aria-label="Quizora ana sayfa">
+    <Link to="/" className={`logo ${className}`} aria-label={t('ortak.anaSayfa')}>
       quizora<span className="logo-nokta">.</span>
     </Link>
   )
@@ -21,13 +24,17 @@ export function GeriButonu({ onClick, etiket }: { onClick: () => void; etiket: s
   )
 }
 
-/** Sayfa üst çubuğu: solda (isteğe bağlı geri +) logo, sağda isteğe bağlı öğe (adım, buton, rozet) + ses butonu. */
-export function UstBar({ sag, geri, geriEtiket = 'Geri dön' }: { sag?: ReactNode; geri?: () => void; geriEtiket?: string }) {
+/**
+ * Sayfa üst çubuğu: solda (isteğe bağlı geri +) logo, sağda isteğe bağlı öğe (adım, buton, rozet) + dil anahtarı + ses butonu.
+ * `dil={false}`: dil anahtarı gizlenir (sayfada başka yerde varsa, ör. profil formu).
+ */
+export function UstBar({ sag, geri, geriEtiket, dil = true }: { sag?: ReactNode; geri?: () => void; geriEtiket?: string; dil?: boolean }) {
+  const { t } = useDil()
   return (
     <header className="ust-bar">
       {geri ? (
         <div className="ust-sol">
-          <GeriButonu onClick={geri} etiket={geriEtiket} />
+          <GeriButonu onClick={geri} etiket={geriEtiket ?? t('ortak.geriDon')} />
           <Logo />
         </div>
       ) : (
@@ -35,6 +42,7 @@ export function UstBar({ sag, geri, geriEtiket = 'Geri dön' }: { sag?: ReactNod
       )}
       <div className="ust-sag">
         {sag}
+        {dil && <DilAnahtari />}
         <SesButonu />
       </div>
     </header>

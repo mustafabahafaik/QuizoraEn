@@ -336,6 +336,7 @@
 .dil-anahtar.koyu button[aria-checked=true], .kazanan .dil-anahtar button[aria-checked=true], .koyu-ekran .dil-anahtar button[aria-checked=true] { background: var(--cream); color: var(--burgundy); }
 .dil-anahtar.buyuk { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-top: 8px; padding: 4px; border-radius: 16px; background: #EAE2DC; }
 .dil-anahtar.buyuk button { height: 46px; border-radius: 12px; font: 700 15px var(--font-govde); letter-spacing: 0; }
+.pf-dil-not { margin-top: 8px; font: 500 13px/1.45 var(--font-govde); color: var(--soluk); }
 @media (max-width: 380px) { .ust-sag .dil-anahtar button { min-width: 30px; padding: 0 6px; } }
 .tac-av { border-radius: 50%; -webkit-tap-highlight-color: transparent; }
 

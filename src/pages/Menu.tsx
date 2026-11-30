@@ -4,6 +4,7 @@ import Avatar from '../components/Avatar'
 import Button from '../components/Button'
 import Cip from '../components/Cip'
 import DevreHatlari from '../components/DevreHatlari'
+import DilAnahtari from '../components/DilAnahtari'
 import { BaglantiBandi, Yukleniyor } from '../components/Durum'
 import { GorevKarti, GorevPaneli } from '../components/Gorevler'
 import { IkArti, IkDefter, IkGrafik, IkSimsek } from '../components/Ikon'
@@ -14,6 +15,7 @@ import { KATEGORILER, KategoriIkon, kategoriBul } from '../components/Kategorile
 import { getMistakeSummary } from '../hooks/defter'
 import { BONUS_ID, claimDailyTask, gorevHataMetni, sessizHata } from '../hooks/gorevler'
 import { hataMesaji } from '../hooks/hata'
+import { useDil } from '../hooks/useDil'
 import { useGorevler } from '../hooks/useGorevler'
 import { useSes } from '../hooks/useSes'
 import { useSession } from '../hooks/useSession'
@@ -84,6 +86,7 @@ function xpUcur(kaynak: HTMLElement, hedef: Element | null, metin: string): Prom
 export default function Menu() {
   const git = useNavigate()
   const { profile, userId, loading } = useSession()
+  const { t, sayi } = useDil()
   const [sinav, setSinav] = useState<Sinav>(sinavOku)
   const [secili, setSecili] = useState<Kategori | null>(() => kategoriOku(sinavOku()))
   const [kod, setKod] = useState('')
@@ -146,7 +149,7 @@ export default function Menu() {
       const r = await claimDailyTask(id)
       ses.efekt('isilti')
       const hedef = xpHedef.current?.getBoundingClientRect().width ? xpHedef.current : yedekHedef.current
-      await xpUcur(kaynak, hedef, `+${r.xpGained} XP`)
+      await xpUcur(kaynak, hedef, t('ortak.artiXp', { xp: r.xpGained }))
       setParla(n => n + 1)
       xpSay(r.newXp - r.xpGained, r.newXp)
       const yeni = await api.getMyStats().catch(() => null)
@@ -234,7 +237,7 @@ export default function Menu() {
 
   function katil() {
     if (kod.length !== 4) {
-      setHata('Lobi kodu 4 karakter olmalı.')
+      setHata(t('menu.kodUzunluk'))
       return
     }
     git(`/join/QZ-${kod}`)
@@ -253,24 +256,25 @@ export default function Menu() {
       <div className="icerik">
         <header className="ust-bar">
           <div className="ust-sol">
-          <GeriButonu onClick={() => git('/')} etiket="Açılış sayfasına dön" />
+          <GeriButonu onClick={() => git('/')} etiket={t('ortak.acilisaDon')} />
           <Logo className="mn-logo" />
-          <Link to="/profil" className="ben-bar" aria-label="Profili düzenle">
+          <Link to="/profil" className="ben-bar" aria-label={t('menu.profiliDuzenle')}>
             <Avatar avatarKey={profile.avatarKey} photoUrl={profile.photoUrl} ad={profile.displayName} boyut={36} ben />
             <div>
               <div className="ad">{profile.displayName}</div>
-              <div className="ben-alt">Profili düzenle</div>
+              <div className="ben-alt">{t('menu.profiliDuzenle')}</div>
             </div>
           </Link>
           </div>
           <div className="ust-sag">
           {stat && (
-            <span key={parla} ref={xpHedef} className={`rank-cip${parla ? ' parla' : ''}`} aria-label={`Rütbe: ${stat.rankLabel}, ${xpGoster ?? stat.xp} XP`}>
+            <span key={parla} ref={xpHedef} className={`rank-cip${parla ? ' parla' : ''}`} aria-label={t('menu.rutbeAria', { rutbe: stat.rankLabel, xp: xpGoster ?? stat.xp })}>
               <KademeRozet rankKey={stat.rankKey} label={stat.rankLabel} />
               <span className="rc-etiket">{stat.rankLabel} · </span>
-              {xpGoster ?? stat.xp} XP
+              {t('ortak.xp', { xp: xpGoster ?? stat.xp })}
             </span>
           )}
+          <DilAnahtari />
           <SesButonu />
           </div>
         </header>
@@ -283,7 +287,7 @@ export default function Menu() {
               <div className="flex items-baseline justify-between gap-2 text-[13px] font-semibold">
                 <span>{stat.rankLabel}</span>
                 <span className="text-[color:var(--soluk)]">
-                  {stat.nextRankLabel ? `${stat.nextRankLabel} için ${stat.xpToNext} XP` : 'En üst rütbe'}
+                  {stat.nextRankLabel ? t('menu.sonrakiRutbe', { rutbe: stat.nextRankLabel, xp: stat.xpToNext ?? 0 }) : t('menu.enUstRutbe')}
                 </span>
               </div>
               <div className="xp-cubuk">
@@ -291,7 +295,7 @@ export default function Menu() {
               </div>
             </div>
             <Link to="/performans" className="analiz-link">
-              Analizim <span aria-hidden="true">→</span>
+              {t('menu.analizim')} <span aria-hidden="true">→</span>
             </Link>
           </div>
         )}
@@ -300,21 +304,21 @@ export default function Menu() {
 
         <div className="px-5" style={{ marginTop: 18 }}>
           <h1 className="baslik">
-            Alanını{' '}
+            {t('menu.baslik1')}{' '}
             <br />
-            seç<em>.</em>
+            {t('menu.baslik2')}<em>.</em>
           </h1>
-          <p className="alt-metin">{sinav === 'yks' ? 'Üniversite sınavı: 4 alandan birini seç, hemen yarışa gir.' : 'Liselere geçiş: sözel ya da sayısal, 10 soru.'}</p>
+          <p className="alt-metin">{t(sinav === 'yks' ? 'menu.altYks' : 'menu.altLgs')}</p>
         </div>
 
-        <div className="sinav-sec" role="tablist" aria-label="Sınav">
+        <div className="sinav-sec" role="tablist" aria-label={t('menu.sinav')}>
           <button type="button" role="tab" aria-selected={sinav === 'yks'} onClick={() => sinavDegis('yks')}>
             <b>YKS</b>
-            <span>Üniversite</span>
+            <span>{t('menu.universite')}</span>
           </button>
           <button type="button" role="tab" aria-selected={sinav === 'lgs'} onClick={() => sinavDegis('lgs')}>
             <b>LGS</b>
-            <span>8. sınıf</span>
+            <span>{t('menu.sinif8')}</span>
           </button>
         </div>
 
@@ -333,28 +337,28 @@ export default function Menu() {
         </div>
 
         <div className="dagilim" aria-live="polite" key={secili ?? 'bos'}>
-          {bilgi ? bilgi.dagilim.map(d => <Cip key={d}>{d}</Cip>) : <span className="ipucu">Bir alan seç: ders dağılımı burada görünür.</span>}
+          {bilgi ? bilgi.dagilim.map(d => <Cip key={d}>{d}</Cip>) : <span className="ipucu">{t('menu.alanSecIpucu')}</span>}
         </div>
 
         <div className="mn-kartlar">
-        <Link to="/yanlislarim" className="defter-kart" aria-label={defterSayi ? `Yanlışlarım: ${defterSayi} soru` : 'Yanlışlarım'}>
+        <Link to="/yanlislarim" className="defter-kart" aria-label={defterSayi ? t('menu.yanlislarimAria', { n: defterSayi }) : t('menu.yanlislarim')}>
           <span className="defter-ikon">
             <IkDefter />
           </span>
           <span className="defter-metin">
-            <b>Yanlışlarım</b>
-            <small>{defterSayi === null ? '…' : defterSayi === 0 ? 'Defterin temiz ✓' : 'Tekrar çöz'}</small>
+            <b>{t('menu.yanlislarim')}</b>
+            <small>{defterSayi === null ? '…' : t(defterSayi === 0 ? 'menu.defterTemiz' : 'menu.tekrarCoz')}</small>
           </span>
           {defterSayi !== null && defterSayi > 0 && <span className="defter-rozet">{defterSayi}</span>}
           <span className="defter-ok" aria-hidden="true">›</span>
         </Link>
-        <Link to="/performans" className="defter-kart perf-kart" aria-label="Performansım: akıllı analiz">
+        <Link to="/performans" className="defter-kart perf-kart" aria-label={t('menu.performansAria')}>
           <span className="defter-ikon">
             <IkGrafik />
           </span>
           <span className="defter-metin">
-            <b>Performansım</b>
-            <small>Akıllı analiz</small>
+            <b>{t('menu.performansim')}</b>
+            <small>{t('menu.akilliAnaliz')}</small>
           </span>
           <span className="defter-ok" aria-hidden="true">›</span>
         </Link>
@@ -369,18 +373,18 @@ export default function Menu() {
             aria-describedby={secili ? undefined : 'hk-ipucu'}
             ikonSol={araniyor ? <span className="hk-mini" aria-hidden="true" /> : <IkSimsek />}
           >
-            {araniyor ? 'Rakip aranıyor…' : 'Hemen Katıl'}
+            {t(araniyor ? 'menu.rakipAraniyor' : 'menu.hemenKatil')}
           </Button>
           {!secili && (
             <span id="hk-ipucu" className="hk-ipucu">
-              Önce bir alan seç
+              {t('menu.onceAlanSec')}
             </span>
           )}
           <div className="ayrac" aria-hidden="true">
-            <span>ya da arkadaşlarınla</span>
+            <span>{t('menu.arkadaslarinla')}</span>
           </div>
           <Button tur="uc" onClick={lobiKur} disabled={!secili || kuruluyor || araniyor} ikonSol={<IkArti />}>
-            {kuruluyor ? 'Lobi kuruluyor…' : 'Lobi kur'}
+            {t(kuruluyor ? 'menu.lobiKuruluyor' : 'menu.lobiKur')}
           </Button>
           <form
             className="katil-satir"
@@ -392,9 +396,9 @@ export default function Menu() {
             <label className="kod-giris">
               <b>QZ-</b>
               <input
-                placeholder="KOD"
+                placeholder={t('menu.kodYerTutucu')}
                 maxLength={4}
-                aria-label="Lobi kodu"
+                aria-label={t('menu.lobiKodu')}
                 autoComplete="off"
                 autoCapitalize="characters"
                 spellCheck={false}
@@ -404,7 +408,7 @@ export default function Menu() {
               />
             </label>
             <Button type="submit" tur="iki" blok={false}>
-              Katıl
+              {t('menu.katil')}
             </Button>
           </form>
           {hata && <div className="hata-kutu" style={{ margin: 0 }} role="alert">{hata}</div>}
@@ -413,21 +417,21 @@ export default function Menu() {
         <div className="lider kart">
           <div className="kart-bant">
             <span className="canli" />
-            Canlı sıralama<span className="sag">Tüm zamanlar</span>
+            {t('menu.canliSiralama')}<span className="sag">{t('menu.tumZamanlar')}</span>
           </div>
           {lider === null ? (
-            <div className="lider-bos">Yükleniyor…</div>
+            <div className="lider-bos">{t('ortak.yukleniyor')}</div>
           ) : lider.length === 0 ? (
-            <div className="lider-bos">Henüz kimse yarışmadı. İlk sen ol!</div>
+            <div className="lider-bos">{t('menu.kimseYok')}</div>
           ) : (
             lider.map((r, i) => (
               <div key={r.userId} className={`lider-satir${r.userId === userId ? ' ben' : ''}`}>
                 <span className="sira">{i + 1}</span>
                 <Avatar avatarKey={r.avatarKey} photoUrl={r.photoUrl} ad={r.displayName} boyut={32} />
-                <span className="ad">{r.userId === userId ? `${r.displayName} (sen)` : r.displayName}</span>
+                <span className="ad">{r.userId === userId ? t('ortak.sen', { ad: r.displayName }) : r.displayName}</span>
                 <KademeRozet rankKey={r.rankKey} label={r.rankLabel} />
                 <span className="puan">
-                  {r.xp.toLocaleString('tr-TR')} <small>XP</small>
+                  {sayi(r.xp)} <small>XP</small>
                 </span>
               </div>
             ))
@@ -451,8 +455,8 @@ export default function Menu() {
         <div className="rutbe-atladi rutbe-tost" role="status">
           <KademeRozet rankKey={rutbeAtladi.rankKey} boyut={48} label={rutbeAtladi.rankLabel} />
           <div>
-            <b>Rütbe atladın!</b>
-            <span>Yeni rütben: {rutbeAtladi.rankLabel}</span>
+            <b>{t('menu.rutbeAtladin')}</b>
+            <span>{t('menu.yeniRutben', { rutbe: rutbeAtladi.rankLabel })}</span>
           </div>
         </div>
       )}

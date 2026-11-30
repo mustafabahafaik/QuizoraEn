@@ -55,6 +55,7 @@
   .pf-sayfa .oyuncu-karti { margin: clamp(24px, 5vh, 44px) 0 0; max-width: 480px; transform: rotate(-2deg) scale(1.08); transform-origin: left center; }
   .pf-sag { display: flex; flex-direction: column; min-height: 0; padding: clamp(8px, 2vh, 24px) 0 112px; }
   .pf-sag .alan { order: -1; margin-top: 0; padding: 0; }
+  .pf-sag .alan + .alan { margin-top: 18px; }
   .pf-sag .pf-avatar-etiket { margin-top: clamp(14px, 3vh, 28px) !important; }
   .pf-izgara { flex: 1 1 auto; min-height: 0; display: flex; }
   .pf-izgara .av-secici { flex: 1; max-height: none; height: 100%; overflow-y: auto; padding-right: 6px; }
