@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { t } from '../i18n'
 import { api } from '../lib/client'
 import type { GameResult } from '../types'
 
@@ -44,7 +45,7 @@ export function useBitir(gameId: string | undefined, code: string | undefined) {
       if (kalan > 0) await bekle(kalan)
       git(`/sonuc/${code}`, { replace: true, state: { sonuc } })
     } catch {
-      setHata('Sonuçlar alınamadı, tekrar dene')
+      setHata(t('sonuc.alinamadi'))
       kilit.current = false // "Tekrar dene" düğmesi yeniden çağırabilsin
     } finally {
       setBekliyor(false)

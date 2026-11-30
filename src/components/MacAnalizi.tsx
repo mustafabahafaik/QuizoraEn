@@ -41,7 +41,7 @@ export default function MacAnalizi({ liste, onSoruAc }: { liste: ReviewItem[] | 
               {d.ders === a.enGuclu && <span className="ma-etiket guclu">{t('analiz.enGuclu')}</span>}
               {d.ders === a.enZayif && <span className="ma-etiket zayif">{t('analiz.calismalisin')}</span>}
               <span className="ma-oran">
-                {t('analiz.oran', { d: d.dogru, t: d.toplam, y: d.yuzde })}
+                {d.dogru}/{d.toplam} · {t('ortak.yuzde', { y: d.yuzde })}
               </span>
             </div>
             <div className="ma-cubuk" role="img" aria-label={t('analiz.cubukAria', { ad: d.ad, t: d.toplam, d: d.dogru, y: d.yuzde })}>

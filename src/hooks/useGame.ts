@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { api } from '../lib/client'
 import type { GameSnapshot, Unsubscribe } from '../types'
 import { hataMesaji } from './hata'
+import { t } from '../i18n'
 
 /** Kodla oyunu bulur, canlı abone olur ve sunucu saat farkını getirir. */
 export function useGame(code: string | undefined) {
@@ -13,7 +14,7 @@ export function useGame(code: string | undefined) {
 
   useEffect(() => {
     if (!code) {
-      setError('Oyun kodu eksik')
+      setError(t('oyun.kodEksik'))
       setLoading(false)
       return
     }
