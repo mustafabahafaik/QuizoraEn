@@ -1,4 +1,6 @@
 import { useId } from 'react'
+import { useDil } from '../hooks/useDil'
+import { rutbeAdi } from '../hooks/rutbe'
 
 /** Rütbe ailesine göre renkler (rankKey: caylak, bronz_1…3, gumus_1…3, altin_1…3, elmas_1…3, efsane). */
 const RENK: Record<string, [string, string, string]> = {
@@ -23,13 +25,14 @@ const IC = 'M24 8.5L37.5 16.3V31.7L24 39.5L10.5 31.7V16.3Z'
 /** Altıgen kalkan rütbe rozeti: aile rengi + alt kademe şeridi (I/II/III). */
 export default function KademeRozet({ rankKey, boyut = 20, label }: { rankKey: string; boyut?: number; label?: string }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '')
+  useDil() // dil değişince erişilebilir ad da güncellensin
   const [aile, alt] = rankKey.split('_')
   const [a, b, c] = RENK[aile] ?? RENK.caylak
   const n = Math.min(3, Math.max(1, Number(alt) || 1))
   const amblem = aile === 'caylak' ? YILDIZ : aile === 'elmas' ? ELMAS : aile === 'efsane' ? TAC : SERIT[n - 1]
   const isik = aile === 'efsane' || aile === 'elmas'
   return (
-    <svg className="kademe-rozet" viewBox="0 0 48 48" width={boyut} height={boyut} role="img" aria-label={label ?? rankKey}>
+    <svg className="kademe-rozet" viewBox="0 0 48 48" width={boyut} height={boyut} role="img" aria-label={rutbeAdi(label ?? rankKey, rankKey)}>
       <defs>
         <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor={a} />

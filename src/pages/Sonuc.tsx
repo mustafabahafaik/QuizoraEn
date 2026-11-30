@@ -13,6 +13,7 @@ import { useDil } from '../hooks/useDil'
 import { finishGameYeniden } from '../hooks/useBitir'
 import { useGame } from '../hooks/useGame'
 import { useSes } from '../hooks/useSes'
+import { rutbeAdi } from '../hooks/rutbe'
 import { GorevBandi } from '../components/Gorevler'
 import MacAnalizi from '../components/MacAnalizi'
 import SoruInceleme from '../components/SoruInceleme'
@@ -252,7 +253,7 @@ export default function Sonuc() {
             <div>
               <b>{t('menu.rutbeAtladin')}</b>
               <span>
-                {ben.rankLabelBefore} → {ben.rankLabelAfter}
+                {rutbeAdi(ben.rankLabelBefore)} → {rutbeAdi(ben.rankLabelAfter, ben.rankKey)}
               </span>
             </div>
           </div>
@@ -299,9 +300,9 @@ export default function Sonuc() {
               <div className="flex items-baseline justify-between gap-2 text-[13px] font-semibold">
                 <span className="flex items-center gap-1.5">
                   <KademeRozet rankKey={stat.rankKey} label={stat.rankLabel} />
-                  {stat.rankLabel} · {t('ortak.xp', { xp: stat.xp })}
+                  {rutbeAdi(stat.rankLabel, stat.rankKey)} · {t('ortak.xp', { xp: stat.xp })}
                 </span>
-                <span className="text-[color:var(--soluk)]">{stat.nextRankLabel ? t('menu.sonrakiRutbe', { rutbe: stat.nextRankLabel, xp: stat.xpToNext ?? 0 }) : t('menu.enUstRutbe')}</span>
+                <span className="text-[color:var(--soluk)]">{stat.nextRankLabel ? t('menu.sonrakiRutbe', { rutbe: rutbeAdi(stat.nextRankLabel), xp: stat.xpToNext ?? 0 }) : t('menu.enUstRutbe')}</span>
               </div>
               <div className="xp-cubuk">
                 <i style={{ width: `${bar}%` }} />
@@ -326,7 +327,7 @@ export default function Sonuc() {
                 </div>
                 <div className="alt2 flex items-center gap-1">
                   <KademeRozet rankKey={r.rankKey} label={r.rankLabel} boyut={14} />
-                  {r.rankLabel} · {t('sonuc.dy', { d: r.correctCount, y: r.wrongCount })}
+                  {rutbeAdi(r.rankLabel, r.rankKey)} · {t('sonuc.dy', { d: r.correctCount, y: r.wrongCount })}
                 </div>
               </div>
               <div className="p">

@@ -366,4 +366,24 @@ export const en: Record<Anahtar, string> = {
   'grafik.diger': 'Wrong + skipped',
   'grafik.not': 'Above bars: correct / total',
   'oyun.kodEksik': 'Game code is missing',
+
+  // Ranks (rank_key family; I/II/III added in code)
+  'rutbe.caylak': 'Rookie',
+  'rutbe.bronz': 'Bronze',
+  'rutbe.gumus': 'Silver',
+  'rutbe.altin': 'Gold',
+  'rutbe.elmas': 'Diamond',
+  'rutbe.efsane': 'Legend',
+
+  // Task titles (by task id; {n} = target)
+  'gorev.t.math10': 'Solve {n} math {n:question|questions}',
+  'gorev.t.win1': 'Win {n} {n:race|races}',
+  'gorev.t.correct5': 'Give {n} correct {n:answer|answers}',
+  'gorev.t.friends2': 'Race with 2 friends (3+ players)',
+  'gorev.t.notebook3': 'Solve {n} {n:question|questions} from My mistakes',
+  'gorev.t.acc70': 'Reach 70% accuracy in a race',
+  'gorev.t.quick1': 'Play {n} {n:race|races} with Quick Join',
+  'gorev.t.games3': 'Finish {n} {n:race|races}',
+  'gorev.t.topics2': 'Race in {n} different topics today',
+  'gorev.t.class1': 'Answer in a class race',
 }

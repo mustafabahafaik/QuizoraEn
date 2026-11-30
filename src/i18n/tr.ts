@@ -365,6 +365,26 @@ export const tr = {
   'grafik.diger': 'Yanlış + boş',
   'grafik.not': 'Sütun üstü: doğru / toplam',
   'oyun.kodEksik': 'Oyun kodu eksik',
+
+  // Rütbeler (rank_key ailesi; I/II/III kodda eklenir)
+  'rutbe.caylak': 'Çaylak',
+  'rutbe.bronz': 'Bronz',
+  'rutbe.gumus': 'Gümüş',
+  'rutbe.altin': 'Altın',
+  'rutbe.elmas': 'Elmas',
+  'rutbe.efsane': 'Efsane',
+
+  // Görev başlıkları (görev id'si ile; {n} = hedef)
+  'gorev.t.math10': '{n} Matematik sorusu çöz',
+  'gorev.t.win1': '{n} yarışma kazan',
+  'gorev.t.correct5': '{n} doğru cevap ver',
+  'gorev.t.friends2': '2 arkadaşınla yarış (3+ kişilik)',
+  'gorev.t.notebook3': 'Yanlışlarım\'dan {n} soru çöz',
+  'gorev.t.acc70': 'Bir yarışta %70 doğruluk yakala',
+  'gorev.t.quick1': 'Hemen Katıl ile {n} yarış',
+  'gorev.t.games3': '{n} yarışma tamamla',
+  'gorev.t.topics2': 'Bugün {n} farklı konuda yarış',
+  'gorev.t.class1': 'Bir sınıf yarışında cevap ver',
 }
 
 export type Anahtar = keyof typeof tr

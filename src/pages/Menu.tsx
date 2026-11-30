@@ -19,6 +19,7 @@ import { useDil } from '../hooks/useDil'
 import { useGorevler } from '../hooks/useGorevler'
 import { useSes } from '../hooks/useSes'
 import { useSession } from '../hooks/useSession'
+import { etikettenAnahtar, rutbeAdi } from '../hooks/rutbe'
 import { api } from '../lib/client'
 import type { GlobalRow, Kategori, MyStats, Sinav } from '../types'
 
@@ -155,7 +156,7 @@ export default function Menu() {
       const yeni = await api.getMyStats().catch(() => null)
       // Gerçek backend henüz ödül XP'sini yazmıyorsa göstergede yeni XP kalsın
       setStat(s => (yeni && yeni.xp >= r.newXp ? yeni : s ? { ...s, xp: r.newXp } : s))
-      if (r.tierAfter !== r.tierBefore) setRutbeAtladi(yeni ?? (stat ? { ...stat, rankLabel: r.tierAfter } : null))
+      if (r.tierAfter !== r.tierBefore) setRutbeAtladi(yeni ?? (stat ? { ...stat, rankLabel: r.tierAfter, rankKey: etikettenAnahtar(r.tierAfter) ?? stat.rankKey } : null))
       if (id === BONUS_ID) setKutlama(true)
     } catch (e) {
       const m = hataMesaji(e)
@@ -268,9 +269,9 @@ export default function Menu() {
           </div>
           <div className="ust-sag">
           {stat && (
-            <span key={parla} ref={xpHedef} className={`rank-cip${parla ? ' parla' : ''}`} aria-label={t('menu.rutbeAria', { rutbe: stat.rankLabel, xp: xpGoster ?? stat.xp })}>
+            <span key={parla} ref={xpHedef} className={`rank-cip${parla ? ' parla' : ''}`} aria-label={t('menu.rutbeAria', { rutbe: rutbeAdi(stat.rankLabel, stat.rankKey), xp: xpGoster ?? stat.xp })}>
               <KademeRozet rankKey={stat.rankKey} label={stat.rankLabel} />
-              <span className="rc-etiket">{stat.rankLabel} · </span>
+              <span className="rc-etiket">{rutbeAdi(stat.rankLabel, stat.rankKey)} · </span>
               {t('ortak.xp', { xp: xpGoster ?? stat.xp })}
             </span>
           )}
@@ -285,9 +286,9 @@ export default function Menu() {
             <KademeRozet rankKey={stat.rankKey} boyut={36} label={stat.rankLabel} />
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2 text-[13px] font-semibold">
-                <span>{stat.rankLabel}</span>
+                <span>{rutbeAdi(stat.rankLabel, stat.rankKey)}</span>
                 <span className="text-[color:var(--soluk)]">
-                  {stat.nextRankLabel ? t('menu.sonrakiRutbe', { rutbe: stat.nextRankLabel, xp: stat.xpToNext ?? 0 }) : t('menu.enUstRutbe')}
+                  {stat.nextRankLabel ? t('menu.sonrakiRutbe', { rutbe: rutbeAdi(stat.nextRankLabel), xp: stat.xpToNext ?? 0 }) : t('menu.enUstRutbe')}
                 </span>
               </div>
               <div className="xp-cubuk">
@@ -456,7 +457,7 @@ export default function Menu() {
           <KademeRozet rankKey={rutbeAtladi.rankKey} boyut={48} label={rutbeAtladi.rankLabel} />
           <div>
             <b>{t('menu.rutbeAtladin')}</b>
-            <span>{t('menu.yeniRutben', { rutbe: rutbeAtladi.rankLabel })}</span>
+            <span>{t('menu.yeniRutben', { rutbe: rutbeAdi(rutbeAtladi.rankLabel, rutbeAtladi.rankKey) })}</span>
           </div>
         </div>
       )}

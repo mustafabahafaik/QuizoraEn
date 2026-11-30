@@ -16,6 +16,7 @@ import { useDil } from '../hooks/useDil'
 import { useCountdown } from '../hooks/useCountdown'
 import { useGame } from '../hooks/useGame'
 import { useSes } from '../hooks/useSes'
+import { rutbeAdi } from '../hooks/rutbe'
 import { api } from '../lib/client'
 
 const LOBI_SINIRI = 5
@@ -246,7 +247,7 @@ export default function Lobi() {
             </span>
             <span className="rutbe">
               <KademeRozet rankKey={p.rankKey} label={p.rankLabel} boyut={18} />
-              {p.rankLabel}
+              {rutbeAdi(p.rankLabel, p.rankKey)}
             </span>
             {!acik && p.userId === oyun.hostId && (
               <Cip dolu kucuk>

@@ -12,6 +12,7 @@ import { UstBar } from '../components/Logo'
 import { hataMesaji } from '../hooks/hata'
 import { useDil } from '../hooks/useDil'
 import { useSession } from '../hooks/useSession'
+import { rutbeAdi } from '../hooks/rutbe'
 import { api } from '../lib/client'
 import type { MyStats } from '../types'
 
@@ -142,7 +143,7 @@ export default function Profil() {
               {stat && (
                 <div className="bilgi">
                   <KademeRozet rankKey={stat.rankKey} label={stat.rankLabel} />
-                  <span>{stat.rankLabel}</span>
+                  <span>{rutbeAdi(stat.rankLabel, stat.rankKey)}</span>
                 </div>
               )}
             </div>

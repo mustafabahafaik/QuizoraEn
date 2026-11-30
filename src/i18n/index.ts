@@ -57,6 +57,9 @@ export function dilDinle(cb: () => void): () => void {
   }
 }
 
+/** Çalışma anında üretilen anahtarlar için ('gorev.t.' + id): sözlükte var mı? */
+export const anahtarMi = (k: string): k is Anahtar => Object.prototype.hasOwnProperty.call(tr, k)
+
 /** Intl için yerel ayar. */
 export const yerelAyar = (d: Dil): string => (d === 'tr' ? 'tr-TR' : 'en-GB')
 
