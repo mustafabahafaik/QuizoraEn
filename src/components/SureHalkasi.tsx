@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { useDil } from '../hooks/useDil'
 
 interface Props {
   kalanMs: number
@@ -17,8 +18,9 @@ export default function SureHalkasi({ kalanMs, toplamMs = 120000, hizli = false,
   const oran = Math.min(1, Math.max(0, kalanMs / toplamMs))
   const sn = Math.ceil(Math.max(0, kalanMs) / 1000)
   const son10 = kalanMs > 0 && kalanMs <= 10000
+  const { t } = useDil()
   return (
-    <div className={`sure-halka${hizli ? ' hizli' : ''}${son10 ? ' son10' : ''}`} style={{ width: boyut, height: boyut }} role="timer" aria-label={`${sn} saniye kaldı`}>
+    <div className={`sure-halka${hizli ? ' hizli' : ''}${son10 ? ' son10' : ''}`} style={{ width: boyut, height: boyut }} role="timer" aria-label={t('yaris.kalanAria', { n: sn })}>
       <svg viewBox="0 0 62 62" aria-hidden="true">
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">

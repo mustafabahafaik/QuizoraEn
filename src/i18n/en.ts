@@ -126,4 +126,40 @@ export const en: Record<Anahtar, string> = {
   'lobi.enAz2': 'At least 2 players are needed to start.',
   'lobi.hostBaslatacak': 'The lobby host will start the race. Get ready!',
   'lobi.hazirOl': 'Get ready',
+
+  // Game
+  'oyun.bulunamadi': 'Game not found.',
+  'oyun.yaristaDegilsin': 'You\'re not in this race.',
+  'oyun.bitti': 'Done',
+  'oyun.soruNo': 'Question {n}',
+  'oyun.puan': 'Score',
+  'oyun.bitirdin': 'You\'re done',
+  'oyun.ilkBitiren': 'You finished first: the clock now runs 2× faster for your opponents.',
+  'oyun.digerleriBitince': 'Results open when the others finish or time runs out.',
+  'oyun.dogruYanlis': '{d} correct · {y} wrong',
+  'oyun.sonuclarHazirlaniyor': 'Preparing results…',
+  'oyun.soruYukleniyor': 'Loading question',
+  'oyun.siklar': 'Options',
+  'oyun.bosGec': 'Skip',
+  'oyun.bosGecildi': 'Skipped',
+  'oyun.dogruPuan': 'Correct! +{p}',
+  'oyun.yanlisPuan': 'Wrong {p}',
+  'oyun.hizliCevap': 'Faster answer, more points.',
+  'oyun.dogruCevap': 'Correct answer: {sik}',
+  'oyun.sonrakiSoru': 'Moving to the next question.',
+  'oyun.sen': 'You',
+
+  // Race components
+  'yaris.canliSiralama': 'Live ranking',
+  'yaris.bitirdiAria': 'finished',
+  'yaris.soruIlerleme': '{a}/{b} questions',
+  'yaris.bitirdi': '{ad} finished',
+  'yaris.hizAria': 'Time is running 2× faster',
+  'yaris.baslamaAria': 'Race starts in {n} {n:second|seconds}',
+  'yaris.saniye': '{n:second|seconds}',
+  'yaris.kalanAria': '{n} {n:second|seconds} left',
+
+  // Avatar
+  'avatar.hazir': 'Preset avatars',
+  'avatar.no': 'Avatar {n}',
 }

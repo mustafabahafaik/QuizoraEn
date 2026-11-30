@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { PlayerState } from '../types'
 import { rankPlayers } from '../lib/scoring'
+import { useDil } from '../hooks/useDil'
 import Avatar from './Avatar'
 
 interface Props {
@@ -30,6 +31,7 @@ const yeniden = (el: Element | null, cls: string) => { if (!el) return; el.class
  * puan değişince halka yeşil/kırmızı parlar ve "+puan" / "−25" uçar.
  */
 export default function CanliSerit({ oyuncular, benId, koyu = false, hizli = false, toplamSoru = 10 }: Props) {
+  const { t } = useDil()
   const kok = useRef<HTMLDivElement>(null)
   const [genislik, setGenislik] = useState(0)
   // İlk ölçüm yapılana kadar konum geçişi kapalı: açılışta avatarlar üst üste başlayıp kaymasın
@@ -103,7 +105,7 @@ export default function CanliSerit({ oyuncular, benId, koyu = false, hizli = fal
           </svg>
         </div>
       )}
-      <ol className="cs-liste" aria-label="Canlı sıralama">
+      <ol className="cs-liste" aria-label={t('yaris.canliSiralama')}>
         {sirali.map(p => {
           const ben = p.userId === benId
           const ilerleme = p.finished ? 1 : Math.min(1, p.currentQ / toplamSoru)
@@ -123,10 +125,10 @@ export default function CanliSerit({ oyuncular, benId, koyu = false, hizli = fal
                   <Avatar avatarKey={p.avatarKey} photoUrl={p.photoUrl} ad={p.displayName} boyut={avatarBoy} ben={ben} />
                   <span className="cs-sira">{p.rank}</span>
                   <span className="cs-tac">{TAC}</span>
-                  {p.finished && <span className="cs-tik" aria-label="bitirdi">{TIK}</span>}
+                  {p.finished && <span className="cs-tik" aria-label={t('yaris.bitirdiAria')}>{TIK}</span>}
                 </div>
                 <span className="cs-puan">{p.score.toLocaleString('tr-TR')}</span>
-                <span className="cs-ad" title={p.displayName}>{ben ? 'Sen' : kisalt(p.displayName)}</span>
+                <span className="cs-ad" title={p.displayName}>{ben ? t('oyun.sen') : kisalt(p.displayName)}</span>
               </div>
               <span className="cs-ok" aria-hidden="true" />
             </li>

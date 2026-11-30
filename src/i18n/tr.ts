@@ -125,6 +125,42 @@ export const tr = {
   'lobi.enAz2': 'Başlamak için en az 2 oyuncu gerekli.',
   'lobi.hostBaslatacak': 'Lobiyi kuran yarışı başlatacak. Hazır ol!',
   'lobi.hazirOl': 'Hazır ol',
+
+  // Oyun
+  'oyun.bulunamadi': 'Oyun bulunamadı.',
+  'oyun.yaristaDegilsin': 'Bu yarışta değilsin.',
+  'oyun.bitti': 'Bitti',
+  'oyun.soruNo': 'Soru {n}',
+  'oyun.puan': 'Puan',
+  'oyun.bitirdin': 'Bitirdin',
+  'oyun.ilkBitiren': 'İlk bitiren sensin: rakiplerin için süre artık 2× hızlı akıyor.',
+  'oyun.digerleriBitince': 'Diğer oyuncular bitirince ya da süre dolunca sonuçlar açılacak.',
+  'oyun.dogruYanlis': '{d} doğru · {y} yanlış',
+  'oyun.sonuclarHazirlaniyor': 'Sonuçlar hazırlanıyor…',
+  'oyun.soruYukleniyor': 'Soru yükleniyor',
+  'oyun.siklar': 'Şıklar',
+  'oyun.bosGec': 'Boş geç',
+  'oyun.bosGecildi': 'Boş geçildi',
+  'oyun.dogruPuan': 'Doğru! +{p}',
+  'oyun.yanlisPuan': 'Yanlış {p}',
+  'oyun.hizliCevap': 'Hızlı cevap, fazla puan.',
+  'oyun.dogruCevap': 'Doğru cevap: {sik}',
+  'oyun.sonrakiSoru': 'Bir sonraki soruya geçiliyor.',
+  'oyun.sen': 'Sen',
+
+  // Yarış bileşenleri
+  'yaris.canliSiralama': 'Canlı sıralama',
+  'yaris.bitirdiAria': 'bitirdi',
+  'yaris.soruIlerleme': '{a}/{b} soru',
+  'yaris.bitirdi': '{ad} bitirdi',
+  'yaris.hizAria': 'Süre 2 kat hızlı akıyor',
+  'yaris.baslamaAria': 'Yarış {n} saniye sonra başlıyor',
+  'yaris.saniye': 'saniye',
+  'yaris.kalanAria': '{n} saniye kaldı',
+
+  // Avatar
+  'avatar.hazir': 'Hazır avatarlar',
+  'avatar.no': 'Avatar {n}',
 }
 
 export type Anahtar = keyof typeof tr

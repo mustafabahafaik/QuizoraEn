@@ -13,6 +13,7 @@ import SesButonu from '../components/SesButonu'
 import SureHalkasi from '../components/SureHalkasi'
 import { gorevAnlikKaydet } from '../hooks/gorevler'
 import { hataMesaji } from '../hooks/hata'
+import { useDil } from '../hooks/useDil'
 import { useBitir } from '../hooks/useBitir'
 import { useCountdown } from '../hooks/useCountdown'
 import { useSes } from '../hooks/useSes'
@@ -40,6 +41,7 @@ export default function Oyun() {
   const oyun = snapshot?.game
   const sayac = useCountdown(oyun, offsetMs)
   const ses = useSes()
+  const { t } = useDil()
   const { baslangicPlanla, oyunDurumu, sayac: sesSayac, hizGecisi, boguk, oyunBitti, efekt } = ses
 
   const [pos, setPos] = useState<number | null>(null) // şu an çözülen soru (0..9)
@@ -202,8 +204,8 @@ export default function Oyun() {
   }
 
   if (loading) return <Yukleniyor />
-  if (error || !snapshot || !oyun) return <HataEkrani mesaj={error ?? 'Oyun bulunamadı.'} />
-  if (!me) return <HataEkrani mesaj="Bu yarışta değilsin." />
+  if (error || !snapshot || !oyun) return <HataEkrani mesaj={error ?? t('oyun.bulunamadi')} />
+  if (!me) return <HataEkrani mesaj={t('oyun.yaristaDegilsin')} />
 
   const hizli = sayac.hizli
   const dogruSayisi = Object.values(sonuclar).filter(v => v === 'd').length
@@ -228,7 +230,7 @@ export default function Oyun() {
           <div className="ilerleme">
             <div className="ust2">
               <span className="soru-no">
-                {bitirdim ? 'Bitti' : `Soru ${Math.min(suAnki + 1, toplam)}`} <span>/ {toplam}</span>
+                {bitirdim ? t('oyun.bitti') : t('oyun.soruNo', { n: Math.min(suAnki + 1, toplam) })} <span>/ {toplam}</span>
               </span>
               <span className="flex items-center gap-2">
                 {hizli && <HizRozeti ref={rozet} gizli={Boolean(hizAni)} />}
@@ -245,41 +247,41 @@ export default function Oyun() {
           </div>
           <div className="puan-kutu">
             <b>{benimPuan}</b>
-            <span className="etiket">Puan</span>
+            <span className="etiket">{t('oyun.puan')}</span>
           </div>
         </div>
 
         {bitirdim ? (
           <div className="bekleme kart">
             <h2>
-              Bitirdin<em className="text-[color:var(--orange)] not-italic">!</em>
+              {t('oyun.bitirdin')}<em className="text-[color:var(--orange)] not-italic">!</em>
             </h2>
             <p>
               {oyun.speedupBy === userId
-                ? 'İlk bitiren sensin: rakiplerin için süre artık 2× hızlı akıyor.'
-                : 'Diğer oyuncular bitirince ya da süre dolunca sonuçlar açılacak.'}
+                ? t('oyun.ilkBitiren')
+                : t('oyun.digerleriBitince')}
             </p>
             <div className="buyuk">{sureYazi(sayac.kalanMs)}</div>
             <p>
-              {Math.max(me.correctCount, dogruSayisi)} doğru · {Math.max(me.wrongCount, yanlisSayisi)} yanlış
+              {t('oyun.dogruYanlis', { d: Math.max(me.correctCount, dogruSayisi), y: Math.max(me.wrongCount, yanlisSayisi) })}
             </p>
-            {sonucBekleniyor && <p>Sonuçlar hazırlanıyor…</p>}
+            {sonucBekleniyor && <p>{t('oyun.sonuclarHazirlaniyor')}</p>}
             {bitirHata && (
               <div className="mt-4">
                 <p className="text-[color:var(--yanlis)] font-semibold">{bitirHata}</p>
                 <button type="button" className="btn btn-ana btn-blok mt-3" onClick={() => void bitir()}>
-                  Tekrar dene
+                  {t('ortak.tekrarDene')}
                 </button>
               </div>
             )}
           </div>
         ) : sayac.phase === 'gerisayim' ? (
           <div className="bekleme kart">
-            <h2>Hazır ol</h2>
+            <h2>{t('lobi.hazirOl')}</h2>
             <div className="buyuk">{sayac.geriSayim}</div>
           </div>
         ) : !soru || soru.position !== suAnki ? (
-          <div className="yukleniyor" style={{ minHeight: 260 }} role="status" aria-label="Soru yükleniyor">
+          <div className="yukleniyor" style={{ minHeight: 260 }} role="status" aria-label={t('oyun.soruYukleniyor')}>
             <span />
           </div>
         ) : (
@@ -292,7 +294,7 @@ export default function Oyun() {
               {soru.imageUrl && <img src={soru.imageUrl} alt="" />}
               <div className="metin">{soru.text}</div>
             </div>
-            <div className={`siklar${harfler.length <= 4 ? ' siklar-4' : ''}`} role="group" aria-label="Şıklar">
+            <div className={`siklar${harfler.length <= 4 ? ' siklar-4' : ''}`} role="group" aria-label={t('oyun.siklar')}>
               {harfler.map((h, i) => {
                 let cls = ''
                 let ikon: 'tik' | 'carpi' | null = null
@@ -321,7 +323,7 @@ export default function Oyun() {
                 )
               })}
               <button type="button" className="bos-gec" disabled={Boolean(geri) || secili !== null} onClick={() => cevapla(null)}>
-                Boş geç
+                {t('oyun.bosGec')}
               </button>
             </div>
           </div>
@@ -330,7 +332,7 @@ export default function Oyun() {
           <div className="hata-kutu" role="alert">
             {bitirHata}{' '}
             <button type="button" className="underline" onClick={() => void bitir()}>
-              Tekrar dene
+              {t('ortak.tekrarDene')}
             </button>
           </div>
         )}
@@ -346,7 +348,7 @@ export default function Oyun() {
                 setDeneme(d => d + 1)
               }}
             >
-              Tekrar dene
+              {t('ortak.tekrarDene')}
             </button>
           </div>
         )}
@@ -357,13 +359,13 @@ export default function Oyun() {
         <div className={`bant ${geri.secenek === null ? 'b' : geri.sonuc.correct ? 'd' : 'y'}`} role="status" aria-live="polite">
           <span className="bant-ikon">{geri.sonuc.correct ? <IkTik boyut={22} /> : <IkCarpi boyut={22} />}</span>
           <div>
-            <b>{geri.secenek === null ? 'Boş geçildi' : geri.sonuc.correct ? `Doğru! +${geri.sonuc.points}` : `Yanlış ${geri.sonuc.points}`}</b>
+            <b>{geri.secenek === null ? t('oyun.bosGecildi') : geri.sonuc.correct ? t('oyun.dogruPuan', { p: geri.sonuc.points }) : t('oyun.yanlisPuan', { p: geri.sonuc.points })}</b>
             <small>
               {geri.sonuc.correct
-                ? 'Hızlı cevap, fazla puan.'
+                ? t('oyun.hizliCevap')
                 : harfler.includes(geri.sonuc.correctOption)
-                  ? `Doğru cevap: ${geri.sonuc.correctOption}`
-                  : 'Bir sonraki soruya geçiliyor.'}
+                  ? t('oyun.dogruCevap', { sik: geri.sonuc.correctOption })
+                  : t('oyun.sonrakiSoru')}
             </small>
           </div>
         </div>
@@ -371,7 +373,7 @@ export default function Oyun() {
 
       {hizAni && bitiren && (
         <HizBildirimi
-          bitiren={{ ad: bitiren.userId === userId ? 'Sen' : bitiren.displayName, avatarKey: bitiren.avatarKey, photoUrl: bitiren.photoUrl }}
+          bitiren={{ ad: bitiren.userId === userId ? t('oyun.sen') : bitiren.displayName, avatarKey: bitiren.avatarKey, photoUrl: bitiren.photoUrl }}
           hedef={rozet}
           sarsilacak={ekran}
           onBitti={() => setHizAni(null)}
