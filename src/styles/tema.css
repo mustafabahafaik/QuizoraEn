@@ -89,7 +89,9 @@
   .kazanan .logo-gorsel { filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff); }
   .kazanan .logo-urun, .koyu-ekran .logo-urun { color: #fff; }
   .ust-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; padding: 10px 20px; }
-  @media (max-width: 359px) { .logo { --logo-h: 22px; } }
+  /* Logo eski metin logodan geniş: dar telefonda üst bar sığsın */
+  @media (max-width: 419px) { .logo { --logo-h: 23px; } .ust-bar { gap: 10px; padding-left: 16px; padding-right: 16px; } }
+  @media (max-width: 359px) { .logo { --logo-h: 20px; } }
   @media (min-width: 768px) { .logo { --logo-h: 30px; } }
   @media (min-width: 1024px) {
     .logo { --logo-h: 34px; }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import Avatar from '../components/Avatar'
 import Button from '../components/Button'
+import { Konfeti, MARKA_KONFETI } from '../components/CalismaPaneli'
 import HizCizgileri from '../components/HizCizgileri'
 import { BaglantiBandi, HataEkrani, Yukleniyor } from '../components/Durum'
 import { Tac } from '../components/Ikon'
@@ -162,6 +163,7 @@ export default function Sonuc() {
       <div className="icerik">
         <section className="kazanan">
           <HizCizgileri kose="sag-ust" boyut={200} koyu />
+          {kazanan && <Konfeti renkler={MARKA_KONFETI} adet={44} />}
           <UstBar sag={<span className="etiket">{t('sonuc.etiket', { sinav: sinavEtiketi(oyun.kategori) })}</span>} />
           {kazanan && (
             <div className="sat">

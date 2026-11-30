@@ -220,7 +220,7 @@
   .ds-noktalar { position: absolute; left: 30px; top: 88px; display: flex; gap: 5px; }
   .ds-noktalar i { width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--lacivert) 14%, transparent); transition: opacity .3s; }
   .ds-noktalar i.d { background: var(--dogru); }
-  .ds-noktalar i.y { background: var(--yanlis); }
+  .ds-noktalar i.y { background: var(--yanlis); border-radius: 1px; transform: rotate(45deg) scale(.85); } /* yanlış: kare/elmas, doğru: daire */
   .ds-noktalar i.b { background: var(--notr); }
   @keyframes ds-pop { 0% { transform: scale(1); } 45% { transform: scale(1.35); } 100% { transform: scale(1); } }
   @keyframes ds-dalga { 0% { transform: translateX(-90px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateX(10px); opacity: 0; } }

@@ -384,7 +384,7 @@ export default function Menu() {
           <div className="ayrac" aria-hidden="true">
             <span>{t('menu.arkadaslarinla')}</span>
           </div>
-          <Button tur="uc" onClick={lobiKur} disabled={!secili || kuruluyor || araniyor} ikonSol={<IkArti />}>
+          <Button onClick={lobiKur} disabled={!secili || kuruluyor || araniyor} ikonSol={<IkArti />}>
             {t(kuruluyor ? 'menu.lobiKuruluyor' : 'menu.lobiKur')}
           </Button>
           <form

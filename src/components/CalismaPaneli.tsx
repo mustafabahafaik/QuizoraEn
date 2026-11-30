@@ -13,17 +13,19 @@ import { IkAmpul, IkCarpi, IkTik } from './Ikon'
 const HARFLER: Secenek[] = ['A', 'B', 'C', 'D', 'E']
 const azHareket = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 const RENKLER = ['var(--marka)', 'var(--lacivert)', 'var(--dogru)', 'var(--altin)']
+/** Kazanan kutlaması: marka kırmızısı + lacivert + beyaz. */
+export const MARKA_KONFETI = ['var(--marka)', 'var(--lacivert)', '#FFFFFF', 'var(--lacivert)']
 
-/** Küçük konfeti (hepsi doğruysa). Azaltılmış harekette hiç çizilmez. */
-export function Konfeti() {
+/** Küçük konfeti (hepsi doğruysa / kutlama). Azaltılmış harekette hiç çizilmez. */
+export function Konfeti({ renkler = RENKLER, adet = 30 }: { renkler?: string[]; adet?: number }) {
   const parcalar = useMemo(
     () =>
-      Array.from({ length: 30 }, (_, i) => ({
+      Array.from({ length: adet }, (_, i) => ({
         x: Math.random() * 100,
         g: Math.random() * 0.5,
         r: Math.round(Math.random() * 360),
         b: 6 + Math.random() * 6,
-        c: RENKLER[i % RENKLER.length],
+        c: renkler[i % renkler.length],
       })),
     [],
   )
