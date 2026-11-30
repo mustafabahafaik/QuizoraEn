@@ -32,6 +32,10 @@
   .lp-web-oyna { display: flex; width: 280px; margin-top: clamp(20px, 4vh, 36px); }
   .lp-mobil-oyna { display: none; }
   .lp-sinav { grid-template-columns: repeat(2, clamp(170px, 27vh, 230px)); }
+  /* 4 seviye kartı 2×2 kare: yükseklik iki satıra göre */
+  .lp-seviyeler { grid-template-columns: repeat(2, clamp(140px, 21vh, 200px)); gap: 14px; }
+  .lp-seviyeler .lp-s { aspect-ratio: 1; border-radius: 22px; }
+  .lp-seviyeler .lp-s b { font-size: clamp(52px, 8vh, 68px); }
   .lp-secim { width: auto; }
   .lp-adimlar-serit {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 1200px; margin: 0 auto;

@@ -6,6 +6,12 @@ export const tr = {
   'dil.tr': 'Türkçe',
   'dil.en': 'English',
 
+  // CEFR seviye adları (sorular İngilizce; adlar arayüz dilinde)
+  'seviye.a1': 'Başlangıç',
+  'seviye.a2': 'Temel',
+  'seviye.b1': 'Orta',
+  'seviye.b2': 'Orta-üstü',
+
   // Marka: logonun yanındaki ürün etiketi
   'marka.urun': 'Quiz Arena',
 
@@ -276,7 +282,9 @@ export const tr = {
   'acilis.baslik2': 'düello',
   'acilis.alt': 'YKS ve LGS’ye arkadaşlarınla yarışarak hazırlan.',
   'acilis.hemenOyna': 'Hemen oyna',
-  'acilis.ileOyna': '{sinav} ile oyna',
+  'acilis.ileOyna': '{seviye} ile oyna',
+  'acilis.seviyeSec': 'Seviye seç',
+  'acilis.seviyeAraligi': 'Başlangıç → Orta-üstü',
   'acilis.nasilOynanir': 'Nasıl oynanır',
 
   // Katılma

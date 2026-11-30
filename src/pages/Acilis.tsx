@@ -9,20 +9,22 @@ import { useDil } from '../hooks/useDil'
 import { useSes } from '../hooks/useSes'
 import type { Anahtar } from '../i18n'
 import { useSession } from '../hooks/useSession'
-import type { Sinav } from '../types'
 
-const K_SINAV = 'quizora.sinav'
-const DERS_SATIRI: Record<Sinav, string> = { yks: 'SAY · EA · SÖZ · TYT', lgs: 'Sözel · Sayısal' }
+// CEFR seviyesi (PROJE §3). types.ts'e `Seviye` gelince oradan alınacak.
+type Seviye = 'a1' | 'a2' | 'b1' | 'b2'
+const SEVIYELER: readonly Seviye[] = ['a1', 'a2', 'b1', 'b2']
+const K_SEVIYE = 'quizoraen.seviye'
 
-// Kart içi lav damarı dokusu: a = ana damar (kenardan başlar), d = dallar. İki kartın deseni farklı.
-const DAMAR: Record<Sinav, Array<{ a: string; d: string[]; s: number; g: number }>> = {
-  yks: [
+// Kart içi lav damarı dokusu: a = ana damar (kenardan başlar), d = dallar. İki desen; B kartlarında aynalanır.
+type Desen = 'bir' | 'iki'
+const DAMAR: Record<Desen, Array<{ a: string; d: string[]; s: number; g: number }>> = {
+  bir: [
     { a: 'M0 18C8 20 13 15 20 19S30 28 37 25', d: ['M20 19C22 13 26 9 29 3'], s: 3.2, g: 0 },
     { a: 'M10 100C12 91 7 85 14 78S24 71 29 63', d: ['M14 78C9 75 5 73 0 71'], s: 3.8, g: 1.1 },
     { a: 'M100 63C92 61 88 69 80 72S68 76 62 85', d: ['M80 72C84 79 88 86 91 93'], s: 3.4, g: 2.2 },
     { a: 'M76 0C76 8 82 12 86 18S93 26 100 29', d: [], s: 2.8, g: 0.6 },
   ],
-  lgs: [
+  iki: [
     { a: 'M31 0C33 8 26 12 28 20S22 30 13 32', d: ['M28 20C34 22 39 19 44 25'], s: 3.4, g: 0.3 },
     { a: 'M100 40C94 43 90 37 84 41S77 50 71 47', d: ['M84 41C86 33 92 29 95 22'], s: 3.0, g: 1.5 },
     { a: 'M62 100C60 92 67 88 64 80S70 71 79 74', d: ['M64 80C58 82 54 78 49 84'], s: 3.6, g: 2.4 },
@@ -30,11 +32,19 @@ const DAMAR: Record<Sinav, Array<{ a: string; d: string[]; s: number; g: number 
   ],
 }
 
-function Damar({ s }: { s: Sinav }) {
+const DESEN: Record<Seviye, { desen: Desen; ayna: boolean }> = {
+  a1: { desen: 'bir', ayna: false },
+  a2: { desen: 'iki', ayna: false },
+  b1: { desen: 'bir', ayna: true },
+  b2: { desen: 'iki', ayna: true },
+}
+
+function Damar({ s }: { s: Seviye }) {
+  const { desen, ayna } = DESEN[s]
   return (
     <span className="lp-damar" aria-hidden="true">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-        {DAMAR[s].map((v, i) => (
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={ayna ? { transform: 'scaleX(-1)' } : undefined}>
+        {DAMAR[desen].map((v, i) => (
           <g key={i}>
             <path className="d" pathLength={100} d={v.a} />
             <path className="d kalin" pathLength={100} d={v.a} />
@@ -69,57 +79,59 @@ const ADIMLAR: Array<{ metin: Anahtar; ikon: React.ReactNode }> = [
   { metin: 'acilis.adim4', ikon: <svg viewBox="0 0 24 24" {...P}><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M8.5 13.5L12 11l3.5 2.5" /></svg> },
 ]
 
-function sinavOku(): Sinav {
+function seviyeOku(): Seviye | null {
   try {
-    return localStorage.getItem(K_SINAV) === 'lgs' ? 'lgs' : 'yks'
+    const s = localStorage.getItem(K_SEVIYE)
+    return SEVIYELER.includes(s as Seviye) ? (s as Seviye) : null
   } catch {
-    return 'yks'
+    return null
   }
 }
 
-/** Açılış (W1), ilk ekran: başlık + YKS/LGS kartları + "… ile oyna". */
+/** Açılış (W1), ilk ekran: başlık + A1–B2 seviye kartları + "… ile oyna". */
 export default function Acilis() {
   const git = useNavigate()
   const { profile, loading } = useSession()
   const { efekt } = useSes()
   const { t } = useDil()
-  const [sinav, setSinav] = useState<Sinav>('yks') // varsayılan YKS
+  const [seviye, setSeviye] = useState<Seviye>('a1') // varsayılan A1
   const [degisim, setDegisim] = useState(0) // seçim animasyonlarını yeniden oynatmak için
   const [yon, setYon] = useState<'sag' | 'sol' | null>(null)
   const [bekliyor, setBekliyor] = useState(false)
 
-  // Önceki ziyarette LGS seçildiyse onu hatırla
+  // Önceki ziyarette seçilen seviyeyi hatırla
   useEffect(() => {
-    if (sinavOku() === 'lgs') setSinav('lgs')
+    const s = seviyeOku()
+    if (s) setSeviye(s)
   }, [])
 
-  function sec(s: Sinav) {
-    if (s === sinav) return
+  function sec(s: Seviye) {
+    if (s === seviye) return
     efekt('tik')
-    setYon(s === 'lgs' ? 'sag' : 'sol')
-    setSinav(s)
+    setYon(SEVIYELER.indexOf(s) > SEVIYELER.indexOf(seviye) ? 'sag' : 'sol')
+    setSeviye(s)
     setDegisim(d => d + 1)
   }
 
   function oyna() {
     efekt('tik')
     try {
-      localStorage.setItem(K_SINAV, sinav)
+      localStorage.setItem(K_SEVIYE, seviye)
     } catch {
       /* yok say */
     }
     setBekliyor(true)
   }
 
-  // Profil yoksa önce /profil (sonra seçili sınavla menü), varsa doğrudan menü.
-  // Oturum hâlâ yükleniyorsa yüklenince yönlendirir.
+  // Profil yoksa önce /profil (sonra seçili seviyeyle menü), varsa doğrudan menü.
+  // Oturum hâlâ yükleniyorsa yüklenince yönlendirir. (?level=… PROJE §10; menü seviyeye geçince okuyacak.)
   useEffect(() => {
     if (!bekliyor || loading) return
-    const menu = `/menu?sinav=${sinav}`
+    const menu = `/menu?level=${seviye}`
     git(profile ? menu : `/profil?sonra=${encodeURIComponent(menu)}`)
-  }, [bekliyor, loading, profile, sinav, git])
+  }, [bekliyor, loading, profile, seviye, git])
 
-  const ad = sinav === 'yks' ? 'YKS' : 'LGS'
+  const ad = seviye.toUpperCase()
 
   return (
     <main className="sayfa lp-sayfa">
@@ -155,19 +167,20 @@ export default function Acilis() {
             </button>
           </div>
           <div className="lp-secim">
-            <div className="lp-sinav" role="tablist" aria-label={t('menu.sinav')}>
-              {(['yks', 'lgs'] as const).map(s => (
+            <div className="lp-sinav lp-seviyeler" role="tablist" aria-label={t('acilis.seviyeSec')}>
+              {SEVIYELER.map(s => (
                 <button
-                  key={degisim && sinav === s ? `${s}-${degisim}` : s}
+                  key={degisim && seviye === s ? `${s}-${degisim}` : s}
                   type="button"
                   role="tab"
-                  aria-selected={sinav === s}
-                  className={`lp-s${sinav === s && degisim ? ' zipla2 dol' : ''}`}
+                  aria-selected={seviye === s}
+                  aria-label={`${s.toUpperCase()} · ${t(`seviye.${s}`)}`}
+                  className={`lp-s lp-${s}${seviye === s && degisim ? ' zipla2 dol' : ''}`}
                   onClick={() => sec(s)}
                 >
                   <Damar s={s} />
                   <Cerceve />
-                  <b>{s === 'yks' ? 'YKS' : 'LGS'}</b>
+                  <b>{s.toUpperCase()}</b>
                 </button>
               ))}
               <span key={`g${degisim}`} className={`lp-gecis${yon ? ` ${yon}` : ''}`} aria-hidden="true">
@@ -175,12 +188,10 @@ export default function Acilis() {
               </span>
             </div>
             <p className="lp-dersler">
-              <span key={sinav} className={degisim ? 'gir' : ''}>
-                {DERS_SATIRI[sinav]}
-              </span>
+              <span>{t('acilis.seviyeAraligi')}</span>
             </p>
             <button type="button" className="lp-ana-oyna lp-mobil-oyna" onClick={oyna} disabled={bekliyor}>
-              <span>{t('acilis.ileOyna', { sinav: ad })}</span>
+              <span>{t('acilis.ileOyna', { seviye: ad })}</span>
               <IkOk />
             </button>
           </div>

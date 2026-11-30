@@ -7,6 +7,12 @@ export const en: Record<Anahtar, string> = {
   'dil.tr': 'Türkçe',
   'dil.en': 'English',
 
+  // CEFR level names
+  'seviye.a1': 'Beginner',
+  'seviye.a2': 'Elementary',
+  'seviye.b1': 'Intermediate',
+  'seviye.b2': 'Upper-intermediate',
+
   // Brand: product tag next to the logo
   'marka.urun': 'Quiz Arena',
 
@@ -277,7 +283,9 @@ export const en: Record<Anahtar, string> = {
   'acilis.baslik2': 'a duel',
   'acilis.alt': 'Prepare for YKS and LGS by racing your friends.',
   'acilis.hemenOyna': 'Play now',
-  'acilis.ileOyna': 'Play {sinav}',
+  'acilis.ileOyna': 'Play {seviye}',
+  'acilis.seviyeSec': 'Choose a level',
+  'acilis.seviyeAraligi': 'Beginner → Upper-intermediate',
   'acilis.nasilOynanir': 'How to play',
 
   // Joining

@@ -366,7 +366,7 @@
   transition: background .25s, color .25s, border-color .25s, box-shadow .25s, opacity .25s, transform .35s var(--zipla);
 }
 .lp-s b { position: relative; z-index: 1; font: 800 56px/1 var(--font-baslik); letter-spacing: -.02em; }
-.lp-s[aria-selected=true] { background: var(--lacivert); border-color: var(--lacivert); color: #fff; opacity: 1; transform: scale(1.04); box-shadow: 0 0 0 2px var(--marka), 0 18px 34px -14px color-mix(in srgb, var(--marka) 75%, transparent); }
+.lp-s[aria-selected=true] { background: var(--sv, var(--lacivert)); border-color: var(--sv, var(--lacivert)); color: #fff; opacity: 1; transform: scale(1.04); box-shadow: 0 0 0 2px var(--sv-halka, var(--marka)), 0 18px 34px -14px color-mix(in srgb, var(--sv-halka, var(--marka)) 75%, transparent); }
 .lp-s:active { transform: scale(.97); }
 .lp-s.zipla2 { animation: lpZipla .45s var(--zipla); }
 @keyframes lpZipla { 0% { transform: scale(1); } 45% { transform: scale(1.1); } 100% { transform: scale(1.04); } }
@@ -379,10 +379,10 @@
 .lp-damar .d.kalin { stroke-width: 2.6px; stroke-dasharray: 50 100; }
 .lp-damar .d.dal { stroke-width: .9px; }
 .lp-damar .isik { stroke: #FFD27A; stroke-width: 2px; stroke-dasharray: 10 110; stroke-dashoffset: 10; opacity: 0; filter: drop-shadow(0 0 2px var(--marka)) drop-shadow(0 0 4px var(--marka)); }
-.lp-s[aria-selected=true] .lp-damar .d { stroke: var(--marka); opacity: .75; stroke-width: 1.5px; }
-.lp-s[aria-selected=true] .lp-damar .d.kalin { stroke: var(--marka); opacity: .9; stroke-width: 3.2px; }
+.lp-s[aria-selected=true] .lp-damar .d { stroke: var(--sv-halka, var(--marka)); opacity: .75; stroke-width: 1.5px; }
+.lp-s[aria-selected=true] .lp-damar .d.kalin { stroke: var(--sv-halka, var(--marka)); opacity: .9; stroke-width: 3.2px; }
 .lp-s[aria-selected=true] .lp-damar .d.dal { stroke-width: 1.1px; }
-.lp-s[aria-selected=true] .lp-damar svg { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--marka) 55%, transparent)); }
+.lp-s[aria-selected=true] .lp-damar svg { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--sv-halka, var(--marka)) 55%, transparent)); }
 .lp-s[aria-selected=true] .lp-damar .isik { opacity: 1; animation: damarAk var(--s) linear var(--g) infinite; }
 @keyframes damarAk { from { stroke-dashoffset: 10; } to { stroke-dashoffset: -100; } }
 .lp-s.dol .lp-damar .d { animation: damarDol .5s ease-out both; }
@@ -405,6 +405,21 @@
 .lp-dersler { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 24px; font: 700 14px var(--font-govde); letter-spacing: .06em; color: var(--lacivert); }
 .lp-dersler::before, .lp-dersler::after { content: ''; flex: 1; max-width: 56px; height: 1px; background: color-mix(in srgb, var(--lacivert) 30%, transparent); }
 .lp-dersler span.gir { animation: lpDers .35s ease-out; }
+/* A1–B2 seviye kartları: açık lacivertten koyu kırmızıya skala. --sv kart rengi, --sv-halka seçili/hover parıltısı */
+.lp-a1 { --sv: color-mix(in srgb, var(--lacivert) 72%, #fff); --sv-halka: var(--marka); }
+.lp-a2 { --sv: var(--lacivert); --sv-halka: var(--marka); }
+.lp-b1 { --sv: color-mix(in srgb, var(--lacivert) 42%, var(--marka)); --sv-halka: var(--lacivert); }
+.lp-b2 { --sv: var(--marka-koyu); --sv-halka: var(--lacivert); }
+.lp-seviyeler .lp-s { color: var(--sv); border-color: color-mix(in srgb, var(--sv) 22%, transparent); }
+.lp-seviyeler .lp-s[aria-selected=true] { background: linear-gradient(150deg, var(--sv), color-mix(in srgb, var(--sv) 78%, #000)); color: #fff; }
+.lp-seviyeler .lp-damar .d { stroke: var(--sv); }
+/* Mobil: dört kart 2×2, biraz yatık oran ki Oyna düğmesi ilk ekranda kalsın */
+.lp-seviyeler .lp-s { aspect-ratio: 4 / 3; border-radius: 20px; }
+.lp-seviyeler .lp-s b { font-size: 52px; }
+@media (hover: hover) {
+  .lp-seviyeler .lp-s:not([aria-selected=true]):hover { opacity: 1; transform: scale(1.02); box-shadow: 0 0 0 2px var(--sv-halka), 0 16px 30px -14px color-mix(in srgb, var(--sv-halka) 65%, transparent); }
+  .lp-seviyeler .lp-s:not([aria-selected=true]):hover .lp-damar .d { stroke: var(--sv-halka); opacity: .45; }
+}
 @keyframes lpDers { from { opacity: 0; transform: translateY(6px); } }
 .lp-ana-oyna {
   position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: calc(100% - 14px); height: 60px; margin: 20px 7px 0; border-radius: 10px;
