@@ -1,34 +1,13 @@
 // Akıllı analiz: arayüzden bağımsız, saf fonksiyonlar (test: analiz.test.ts).
 // (Hook frontend'de src/lib/ altına yeni dosyaya izin vermediği için src/hooks/ altında.)
-import type { Kategori, ReviewItem, Sinav } from '../types'
+// Gruplama birimi konu (topic); konu adları İngilizce ve her dilde aynen gösterilir (PROJE §3).
+// Öneri ve program cümleleri şimdilik Türkçe üretilir.
+import type { ReviewItem, Seviye } from '../types'
 import type { PerformanceStats } from './performans'
 
 // ---------------------------------------------------------------------
-// Türkçe yardımcılar
+// Yardımcılar
 // ---------------------------------------------------------------------
-/** "Fizik (AYT)" → "Fizik" */
-export const dersAdi = (d: string) => d.replace(/\s*\((AYT|TYT|LGS)\)\s*$/, '')
-
-const KALIN = 'aıou'
-const INCE = 'eiöü'
-const SERT = 'fstkçşhp'
-/** Belirtisiz isim tamlaması (Din Kültürü, Mol Kavramı, Fen Bilimleri): ekten önce "n" gelir. */
-const TAMLAMA = /\s\S*[ıiuü]$/
-
-function sonUnlu(k: string): string {
-  const s = k.toLocaleLowerCase('tr-TR')
-  for (let i = s.length - 1; i >= 0; i--) if (KALIN.includes(s[i]) || INCE.includes(s[i])) return s[i]
-  return 'e'
-}
-
-/** Bulunma eki: Fizik'te, Kimya'da, Edebiyat'ta, Din Kültürü'nde */
-export function bulunma(ad: string): string {
-  const a = KALIN.includes(sonUnlu(ad)) ? 'a' : 'e'
-  if (TAMLAMA.test(ad)) return `${ad}'nd${a}`
-  const son = ad.toLocaleLowerCase('tr-TR').slice(-1)
-  return `${ad}'${SERT.includes(son) ? 't' : 'd'}${a}`
-}
-
 /** Sayı + iyelik/belirtme eki: 1'ini, 2'sini, 3'ünü, 6'sını, 9'unu, 10'unu */
 export function sayiEki(n: number): string {
   const birler: Record<number, string> = { 1: 'ini', 2: 'sini', 3: 'ünü', 4: 'ünü', 5: 'ini', 6: 'sını', 7: 'sini', 8: 'ini', 9: 'unu' }
@@ -47,14 +26,13 @@ function tohum(metin: string): number {
   return h >>> 0
 }
 const sec = <T,>(l: readonly T[], t: number): T => l[t % l.length]
+const kod = (l: Seviye) => l.toUpperCase()
 
 // ---------------------------------------------------------------------
 // A) Maç analizi (tek yarış, getGameReview verisi)
 // ---------------------------------------------------------------------
-export interface DersSonucu {
-  /** ham ders etiketi ("Fizik (AYT)"); defter filtresi için */
-  ders: string
-  ad: string
+export interface KonuSonucu {
+  konu: string
   toplam: number
   dogru: number
   yanlis: number
@@ -63,15 +41,14 @@ export interface DersSonucu {
 }
 export interface SoruSuresi {
   position: number
-  ders: string
+  konu: string
   ms: number
 }
 export interface OneriEylemi {
   etiket: string
-  /** /yanlislarim/coz için ders filtresi (ham etiket) */
-  ders: string
-  /** varsa ayrıca konu filtresi (kaçırılanların hepsi bu konudaysa) */
-  konu?: string
+  /** /yanlislarim/coz için seviye + konu filtresi */
+  seviye: Seviye
+  konu: string
 }
 export interface Oneri {
   tur: 'kutlama' | 'zayif' | 'acele' | 'bos' | 'genel'
@@ -79,7 +56,7 @@ export interface Oneri {
   eylem?: OneriEylemi
 }
 export interface MacAnalizi {
-  dersler: DersSonucu[]
+  konular: KonuSonucu[]
   enGuclu: string | null
   enZayif: string | null
   ortSureMs: number | null
@@ -91,29 +68,30 @@ export interface MacAnalizi {
 const yuzdeHesap = (d: number, t: number) => (t ? Math.round((d / t) * 100) : 0)
 
 export function macAnalizi(items: ReviewItem[]): MacAnalizi {
-  const harita = new Map<string, DersSonucu>()
+  const harita = new Map<string, KonuSonucu>()
   for (const q of items) {
-    const d = harita.get(q.ders) ?? { ders: q.ders, ad: dersAdi(q.ders), toplam: 0, dogru: 0, yanlis: 0, bos: 0, yuzde: 0 }
+    const d = harita.get(q.topic) ?? { konu: q.topic, toplam: 0, dogru: 0, yanlis: 0, bos: 0, yuzde: 0 }
     d.toplam++
     if (q.outcome === 'correct') d.dogru++
     else if (q.outcome === 'wrong') d.yanlis++
     else d.bos++
-    harita.set(q.ders, d)
+    harita.set(q.topic, d)
   }
-  const dersler = [...harita.values()].map(d => ({ ...d, yuzde: yuzdeHesap(d.dogru, d.toplam) }))
+  const konular = [...harita.values()].map(d => ({ ...d, yuzde: yuzdeHesap(d.dogru, d.toplam) }))
   // Görüntü sırası: yüzde azalan, eşitlikte soru sayısı azalan, sonra ad
-  dersler.sort((a, b) => b.yuzde - a.yuzde || b.toplam - a.toplam || a.ad.localeCompare(b.ad, 'tr'))
+  konular.sort((a, b) => b.yuzde - a.yuzde || b.toplam - a.toplam || a.konu.localeCompare(b.konu, 'en'))
 
+  // Tek konulu yarışta güçlü/zayıf etiketi anlamsız: en az 2 konu gerekir (Karışık)
   let enGuclu: string | null = null
   let enZayif: string | null = null
-  if (dersler.length >= 2) {
-    const ilk = dersler[0]
-    if (ilk.dogru > 0) enGuclu = ilk.ders
+  if (konular.length >= 2) {
+    const ilk = konular[0]
+    if (ilk.dogru > 0) enGuclu = ilk.konu
     // En zayıf: en düşük yüzde; eşitlikte daha çok kaçırılan. En az bir kaçırma olmalı.
-    const aday = [...dersler]
+    const aday = [...konular]
       .filter(d => d.yanlis + d.bos > 0)
       .sort((a, b) => a.yuzde - b.yuzde || b.yanlis + b.bos - (a.yanlis + a.bos))[0]
-    if (aday && aday.ders !== enGuclu && aday.yuzde < ilk.yuzde) enZayif = aday.ders
+    if (aday && aday.konu !== enGuclu && aday.yuzde < ilk.yuzde) enZayif = aday.konu
   }
 
   const sureli = items.filter(q => q.timeMs !== null && q.outcome !== 'blank') as Array<ReviewItem & { timeMs: number }>
@@ -123,12 +101,12 @@ export function macAnalizi(items: ReviewItem[]): MacAnalizi {
   const uzun = sureli.reduce<(typeof sureli)[number] | null>((m, q) => (!m || q.timeMs > m.timeMs ? q : m), null)
 
   const analiz: MacAnalizi = {
-    dersler,
+    konular,
     enGuclu,
     enZayif,
     ortSureMs,
-    enHizliDogru: hizli ? { position: hizli.position, ders: hizli.ders, ms: hizli.timeMs } : null,
-    enUzun: uzun ? { position: uzun.position, ders: uzun.ders, ms: uzun.timeMs } : null,
+    enHizliDogru: hizli ? { position: hizli.position, konu: hizli.topic, ms: hizli.timeMs } : null,
+    enUzun: uzun ? { position: uzun.position, konu: uzun.topic, ms: uzun.timeMs } : null,
     oneriler: [],
   }
   analiz.oneriler = oneriSec(items, analiz)
@@ -150,7 +128,7 @@ function oneriSec(items: ReviewItem[], a: MacAnalizi): Oneri[] {
         metin: sec(
           [
             `${toplam} soruda ${toplam} doğru: kusursuz bir yarış! Bu tempoyu bir sonraki yarışa da taşı.`,
-            `Tek hata yok, ${toplam}/${toplam}. Bu alanda iyice ısındın; zor bir kategoride de şansını dene.`,
+            `Tek hata yok, ${toplam}/${toplam}. Bu konuda iyice ısındın; bir üst seviyede de şansını dene.`,
             `Hepsi doğru! Hem bilgin hem dikkatin yerindeydi, böyle devam.`,
           ],
           t,
@@ -161,25 +139,16 @@ function oneriSec(items: ReviewItem[], a: MacAnalizi): Oneri[] {
 
   const adaylar: Array<Oneri & { puan: number }> = []
 
-  const zayif = a.dersler.find(d => d.ders === a.enZayif)
-  if (zayif && zayif.yanlis + zayif.bos > 0) {
+  const zayif = a.konular.find(d => d.konu === a.enZayif)
+  const seviye = items[0]?.level
+  if (zayif && seviye && zayif.yanlis + zayif.bos > 0) {
     const kac = zayif.yanlis + zayif.bos
-    // Konu bilgisi: kaçırılan soruların konuları (null olanlar sayılmaz)
-    const kacanlar = items.filter(q => q.ders === zayif.ders && q.outcome !== 'correct')
-    const konular = new Map<string, number>()
-    for (const q of kacanlar) if (q.topic) konular.set(q.topic, (konular.get(q.topic) ?? 0) + 1)
-    const [enKonu, enKonuSayi] = [...konular.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'tr'))[0] ?? [null, 0]
-    const tekKonu = enKonu !== null && enKonuSayi === kac ? enKonu : null
-    const yer = bulunma(zayif.ad)
-    const giris = tekKonu
-      ? `${zayif.ad} · ${bulunma(tekKonu)} ${kac === 1 ? 'bir soru' : `${kac} soru`} kaçırdın.`
-      : enKonu
-        ? `${yer} ${zayif.toplam} sorunun ${sayiEki(kac)} kaçırdın, en çok ${enKonu} konusunda.`
-        : kac === zayif.toplam
-          ? zayif.toplam === 1
-            ? `${yer} tek soruyu kaçırdın.`
-            : `${yer} ${zayif.toplam} sorunun hepsini kaçırdın.`
-          : `${yer} ${zayif.toplam} sorunun ${sayiEki(kac)} kaçırdın.`
+    const giris =
+      kac === zayif.toplam
+        ? zayif.toplam === 1
+          ? `${zayif.konu} konusundaki tek soruyu kaçırdın.`
+          : `${zayif.konu} konusundaki ${zayif.toplam} sorunun hepsini kaçırdın.`
+        : `${zayif.konu} konusunda ${zayif.toplam} sorunun ${sayiEki(kac)} kaçırdın.`
     const devam = sec(
       [
         `Yanlışlarım'dan ${kac === 1 ? 'bu soruyu' : `bu ${kac} soruyu`} tekrar çöz.`,
@@ -190,7 +159,7 @@ function oneriSec(items: ReviewItem[], a: MacAnalizi): Oneri[] {
     adaylar.push({
       tur: 'zayif',
       metin: `${giris} ${devam}`,
-      eylem: { etiket: kac === 1 ? 'Bu soruyu çöz' : `Bu ${kac} soruyu çöz`, ders: zayif.ders, ...(tekKonu ? { konu: tekKonu } : {}) },
+      eylem: { etiket: kac === 1 ? 'Bu soruyu çöz' : `Bu ${kac} soruyu çöz`, seviye, konu: zayif.konu },
       puan: 30 + kac * 5,
     })
   }
@@ -234,7 +203,7 @@ function oneriSec(items: ReviewItem[], a: MacAnalizi): Oneri[] {
       metin:
         oran >= 70
           ? `%${oran} doğrulukla iyi bir yarıştı. Kaçırdığın ${toplam - dogru === 1 ? 'tek soruya' : `${toplam - dogru} soruya`} aşağıdan göz at.`
-          : `%${oran} doğruluk. Dersleri tek tek görmek için aşağıdaki çubuklara, kaçırdıkların için soru incelemesine bak.`,
+          : `%${oran} doğruluk. Konuları tek tek görmek için aşağıdaki çubuklara, kaçırdıkların için soru incelemesine bak.`,
     },
   ]
 }
@@ -245,98 +214,83 @@ function oneriSec(items: ReviewItem[], a: MacAnalizi): Oneri[] {
 type Konu = PerformanceStats['byTopic'][number]
 /** Sunucu konusu girilmemiş soruları bu ad altında toplar; anlamlı bir konu değil. */
 export const DIGER = 'Diğer'
-
-const KATEGORI_ADI: Record<Kategori, string> = {
-  sayisal: 'Sayısal', esit_agirlik: 'Eşit Ağırlık', sozel: 'Sözel', tyt: 'TYT', lgs_sozel: 'LGS Sözel', lgs_sayisal: 'LGS Sayısal',
-}
-
-/** Dersin en çok çıktığı yarış kategorisi (programdaki "1 Sayısal yarış" için). */
-export function dersKategorisi(exam: Sinav, subject: string): Kategori {
-  if (exam === 'lgs') return /Matematik|Fen/i.test(subject) ? 'lgs_sayisal' : 'lgs_sozel'
-  if (/\(TYT\)\s*$/.test(subject)) return 'tyt'
-  if (/Matematik|Fizik|Kimya|Biyoloji/i.test(subject)) return 'sayisal'
-  if (/Edebiyat/i.test(subject)) return 'esit_agirlik'
-  return 'sozel'
-}
-export const kategoriAdi = (k: Kategori) => KATEGORI_ADI[k]
+const anahtar = (k: { level: Seviye; topic: string }) => `${k.level}|${k.topic}`
 
 /** En düşük doğruluklu 3-5 konu (az örnekli konular atlanır). */
 export function zorlananKonular(s: PerformanceStats): Konu[] {
-  const l = s.byTopic.filter(t => !t.lowSample && t.topic !== DIGER).sort((a, b) => a.accuracy - b.accuracy || b.answered - a.answered || a.topic.localeCompare(b.topic, 'tr'))
+  const l = s.byTopic.filter(t => !t.lowSample && t.topic !== DIGER).sort((a, b) => a.accuracy - b.accuracy || b.answered - a.answered || a.topic.localeCompare(b.topic, 'en'))
   const zayif = l.filter(t => t.accuracy < 70).length
   return l.slice(0, Math.min(5, Math.max(3, zayif)))
 }
 
 /** En iyi 3 konu (zorlananlarla çakışmaz). */
 export function gucluKonular(s: PerformanceStats): Konu[] {
-  const zor = new Set(zorlananKonular(s).map(t => `${t.subject}|${t.topic}`))
+  const zor = new Set(zorlananKonular(s).map(anahtar))
   return s.byTopic
-    .filter(t => !t.lowSample && t.topic !== DIGER && !zor.has(`${t.subject}|${t.topic}`))
-    .sort((a, b) => b.accuracy - a.accuracy || b.answered - a.answered || a.topic.localeCompare(b.topic, 'tr'))
+    .filter(t => !t.lowSample && t.topic !== DIGER && !zor.has(anahtar(t)))
+    .sort((a, b) => b.accuracy - a.accuracy || b.answered - a.answered || a.topic.localeCompare(b.topic, 'en'))
     .slice(0, 3)
 }
 
 export type ProgramEylemi =
-  | { tur: 'defter'; ders: string; konu?: string; etiket: string }
-  | { tur: 'yaris'; kategori: Kategori; sinav: Sinav; etiket: string }
+  | { tur: 'defter'; level: Seviye; konu: string; etiket: string }
+  | { tur: 'yaris'; level: Seviye; topic: string | null; etiket: string }
 export interface ProgramGunu {
   gun: 1 | 2 | 3
-  subject: string
-  topic: string
+  level: Seviye
+  /** null: konu verisi yok, seviyenin Karışık yarışı önerilir */
+  topic: string | null
   metin: string
   eylem: ProgramEylemi
 }
 
 /**
  * 3 günlük mini program: her gün en zayıf konulardan biri + somut görev. Aynı veri → aynı program.
- * defterSayi: Yanlışlarım'daki çözülmemiş soru sayısı; anahtar "ders" ya da "ders|konu" (defterSayilari()).
+ * defterSayi: Yanlışlarım'daki çözülmemiş soru sayısı; anahtar "seviye" ya da "seviye|konu" (defterSayilari()).
  */
 export function miniProgram(s: PerformanceStats, defterSayi: Record<string, number> = {}): ProgramGunu[] {
-  let zayif: Konu[] = zorlananKonular(s)
+  let zayif: Array<{ level: Seviye; topic: string | null; accuracy: number }> = zorlananKonular(s)
   if (!zayif.length) {
-    // Konu verisi yoksa derslerden türet
-    zayif = [...s.bySubject]
-      .sort((a, b) => a.accuracy - b.accuracy || b.answered - a.answered)
-      .map(d => ({ exam: d.exam, subject: d.subject, topic: dersAdi(d.subject), answered: d.answered, correct: d.correct, accuracy: d.accuracy, lowSample: false }))
+    // Konu verisi yoksa seviyelerden türet (Karışık yarış)
+    zayif = [...s.byLevel].sort((a, b) => a.accuracy - b.accuracy || b.answered - a.answered).map(d => ({ level: d.level, topic: null, accuracy: d.accuracy }))
   }
   if (!zayif.length) return []
 
   const gunler: ProgramGunu[] = []
   for (let i = 0; i < 3; i++) {
     const k = zayif[i % zayif.length]
-    const kat = dersKategorisi(k.exam, k.subject)
-    const bas = `${dersAdi(k.subject)} · ${k.topic}`
-    const yaris: ProgramEylemi = { tur: 'yaris', kategori: kat, sinav: k.exam, etiket: 'Yarışa gir' }
-    const konuN = defterSayi[`${k.subject}|${k.topic}`] ?? 0
+    const bas = `${kod(k.level)} · ${k.topic ?? 'Karışık'}`
+    const yaris: ProgramEylemi = { tur: 'yaris', level: k.level, topic: k.topic, etiket: 'Yarışa gir' }
+    const konuN = k.topic ? (defterSayi[`${k.level}|${k.topic}`] ?? 0) : 0
     let metin: string
     let eylem: ProgramEylemi
     if (i === 0) {
-      if (konuN > 0) {
+      if (konuN > 0 && k.topic) {
         metin = `${bas}: Yanlışlarım'daki ${konuN} soruyu çöz`
-        eylem = { tur: 'defter', ders: k.subject, konu: k.topic, etiket: 'Çöz' }
+        eylem = { tur: 'defter', level: k.level, konu: k.topic, etiket: 'Çöz' }
       } else {
-        metin = `${bas}: 1 ${KATEGORI_ADI[kat]} yarışta bu konuya odaklan`
+        metin = `${bas}: bu konuda 1 yarışa gir`
         eylem = yaris
       }
     } else if (i === 1) {
-      metin = `${bas}: 1 ${KATEGORI_ADI[kat]} yarış`
+      metin = `${bas}: 1 yarış daha`
       eylem = yaris
     } else {
       const hedef = Math.min(90, Math.max(50, Math.ceil((k.accuracy + 15) / 10) * 10))
       metin = `${bas}: 10 soruluk yarışta %${hedef} hedefle`
       eylem = yaris
     }
-    gunler.push({ gun: (i + 1) as 1 | 2 | 3, subject: k.subject, topic: k.topic, metin, eylem })
+    gunler.push({ gun: (i + 1) as 1 | 2 | 3, level: k.level, topic: k.topic, metin, eylem })
   }
   return gunler
 }
 
-/** Defter listesinden sayılar: "ders" ve "ders|konu" anahtarları (konusuz sorular yalnızca derse sayılır). */
-export function defterSayilari(l: Array<{ subject: string; topic: string | null }>): Record<string, number> {
+/** Defter listesinden sayılar: "seviye" ve "seviye|konu" anahtarları. */
+export function defterSayilari(l: Array<{ level: Seviye; topic: string }>): Record<string, number> {
   const s: Record<string, number> = {}
   for (const m of l) {
-    s[m.subject] = (s[m.subject] ?? 0) + 1
-    if (m.topic) s[`${m.subject}|${m.topic}`] = (s[`${m.subject}|${m.topic}`] ?? 0) + 1
+    s[m.level] = (s[m.level] ?? 0) + 1
+    s[anahtar(m)] = (s[anahtar(m)] ?? 0) + 1
   }
   return s
 }

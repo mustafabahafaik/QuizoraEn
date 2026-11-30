@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import type { PerformanceStats, ReviewItem, ReviewOutcome, Secenek } from '../types'
-import { bulunma, dersKategorisi, gucluKonular, macAnalizi, miniProgram, sayiEki, zorlananKonular } from './analiz'
+import type { PerformanceStats, ReviewItem, ReviewOutcome, Secenek, Seviye } from '../types'
+import { defterSayilari, gucluKonular, macAnalizi, miniProgram, sayiEki, zorlananKonular } from './analiz'
 
-function soru(position: number, ders: string, outcome: ReviewOutcome, timeMs: number | null = 8000, topic: string | null = null): ReviewItem {
+function soru(position: number, topic: string, outcome: ReviewOutcome, timeMs: number | null = 8000, level: Seviye = 'a2'): ReviewItem {
   return {
     position,
-    ders,
+    level,
     topic,
-    text: `Soru ${position}`,
+    text: `Question ${position}`,
     imageUrl: null,
-    options: { A: 'a', B: 'b', C: 'c', D: 'd', E: 'e' },
+    options: { A: 'a', B: 'b', C: 'c', D: 'd' },
     selected: outcome === 'blank' ? null : ((outcome === 'correct' ? 'A' : 'B') as Secenek),
     correctOption: 'A',
     outcome,
@@ -20,18 +20,6 @@ function soru(position: number, ders: string, outcome: ReviewOutcome, timeMs: nu
 }
 
 describe('Türkçe ekler', () => {
-  it('bulunma eki', () => {
-    expect(bulunma('Fizik')).toBe("Fizik'te")
-    expect(bulunma('Kimya')).toBe("Kimya'da")
-    expect(bulunma('Edebiyat')).toBe("Edebiyat'ta")
-    expect(bulunma('Türkçe')).toBe("Türkçe'de")
-    expect(bulunma('Din Kültürü')).toBe("Din Kültürü'nde")
-    expect(bulunma('İnkılap Tarihi')).toBe("İnkılap Tarihi'nde")
-    expect(bulunma('Coğrafya')).toBe("Coğrafya'da")
-    expect(bulunma('Mol Kavramı')).toBe("Mol Kavramı'nda")
-    expect(bulunma('Kuvvet ve Hareket')).toBe("Kuvvet ve Hareket'te")
-    expect(bulunma('Biyoloji')).toBe("Biyoloji'de")
-  })
   it('sayı eki', () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(sayiEki)).toEqual([
       "1'ini", "2'sini", "3'ünü", "4'ünü", "5'ini", "6'sını", "7'sini", "8'ini", "9'unu", "10'unu",
@@ -40,74 +28,66 @@ describe('Türkçe ekler', () => {
 })
 
 describe('maç analizi', () => {
+  // Karışık yarış: 4 konu
   const karisik = [
-    soru(0, 'Matematik (AYT)', 'correct', 9000),
-    soru(1, 'Matematik (AYT)', 'correct', 6000),
-    soru(2, 'Matematik (AYT)', 'correct', 12000),
-    soru(3, 'Matematik (AYT)', 'wrong', 7000),
-    soru(4, 'Fizik (AYT)', 'wrong', 15000),
-    soru(5, 'Fizik (AYT)', 'correct', 3100),
-    soru(6, 'Fizik (AYT)', 'blank'),
-    soru(7, 'Kimya (AYT)', 'correct', 21000),
-    soru(8, 'Kimya (AYT)', 'correct', 8000),
-    soru(9, 'Biyoloji (AYT)', 'correct', 5000),
+    soru(0, 'Past Simple', 'correct', 9000),
+    soru(1, 'Past Simple', 'correct', 6000),
+    soru(2, 'Past Simple', 'correct', 12000),
+    soru(3, 'Past Simple', 'wrong', 7000),
+    soru(4, 'Vocabulary: Travel', 'wrong', 15000),
+    soru(5, 'Vocabulary: Travel', 'correct', 3100),
+    soru(6, 'Vocabulary: Travel', 'blank'),
+    soru(7, 'Comparatives & Superlatives', 'correct', 21000),
+    soru(8, 'Comparatives & Superlatives', 'correct', 8000),
+    soru(9, 'going to', 'correct', 5000),
   ]
 
-  it('ders yüzdeleri, en güçlü / en zayıf', () => {
+  it('konu yüzdeleri, en güçlü / en zayıf', () => {
     const a = macAnalizi(karisik)
-    expect(a.dersler.map(d => [d.ad, d.dogru, d.toplam, d.yuzde])).toEqual([
-      ['Kimya', 2, 2, 100],
-      ['Biyoloji', 1, 1, 100],
-      ['Matematik', 3, 4, 75],
-      ['Fizik', 1, 3, 33],
+    expect(a.konular.map(d => [d.konu, d.dogru, d.toplam, d.yuzde])).toEqual([
+      ['Comparatives & Superlatives', 2, 2, 100],
+      ['going to', 1, 1, 100],
+      ['Past Simple', 3, 4, 75],
+      ['Vocabulary: Travel', 1, 3, 33],
     ])
-    expect(a.enGuclu).toBe('Kimya (AYT)')
-    expect(a.enZayif).toBe('Fizik (AYT)')
+    expect(a.enGuclu).toBe('Comparatives & Superlatives')
+    expect(a.enZayif).toBe('Vocabulary: Travel')
   })
 
   it('süre istatistikleri (boşlar sayılmaz)', () => {
     const a = macAnalizi(karisik)
     expect(a.ortSureMs).toBe(Math.round((9000 + 6000 + 12000 + 7000 + 15000 + 3100 + 21000 + 8000 + 5000) / 9))
-    expect(a.enHizliDogru).toEqual({ position: 5, ders: 'Fizik (AYT)', ms: 3100 })
-    expect(a.enUzun).toEqual({ position: 7, ders: 'Kimya (AYT)', ms: 21000 })
+    expect(a.enHizliDogru).toEqual({ position: 5, konu: 'Vocabulary: Travel', ms: 3100 })
+    expect(a.enUzun).toEqual({ position: 7, konu: 'Comparatives & Superlatives', ms: 21000 })
   })
 
-  it('zayıf ders önerisi + ders filtreli eylem', () => {
+  it('zayıf konu önerisi + seviye/konu filtreli eylem', () => {
     const a = macAnalizi(karisik)
     expect(a.oneriler.length).toBeGreaterThanOrEqual(1)
     expect(a.oneriler.length).toBeLessThanOrEqual(2)
     expect(a.oneriler[0].tur).toBe('zayif')
-    expect(a.oneriler[0].metin).toContain("Fizik'te 3 sorunun 2'sini kaçırdın.")
-    expect(a.oneriler[0].eylem).toEqual({ etiket: 'Bu 2 soruyu çöz', ders: 'Fizik (AYT)' })
+    expect(a.oneriler[0].metin).toContain("Vocabulary: Travel konusunda 3 sorunun 2'sini kaçırdın.")
+    expect(a.oneriler[0].eylem).toEqual({ etiket: 'Bu 2 soruyu çöz', seviye: 'a2', konu: 'Vocabulary: Travel' })
   })
 
   it('hızlı ama yanlış → acele önerisi', () => {
-    const l = Array.from({ length: 10 }, (_, i) => soru(i, i < 5 ? 'Türkçe (TYT)' : 'Tarih (TYT)', i % 3 === 0 ? 'wrong' : 'correct', 3000))
+    const l = Array.from({ length: 10 }, (_, i) => soru(i, i < 5 ? 'to be' : 'Present Simple', i % 3 === 0 ? 'wrong' : 'correct', 3000, 'a1'))
     const a = macAnalizi(l)
     expect(a.oneriler.some(o => o.tur === 'acele')).toBe(true)
     expect(a.oneriler.length).toBeLessThanOrEqual(2)
   })
 
-  it('3+ boş → boş taktiği önerisi', () => {
-    const l = Array.from({ length: 10 }, (_, i) => soru(i, 'Matematik (LGS)', i < 4 ? 'blank' : 'correct'))
+  it('3+ boş → boş taktiği önerisi; tek konulu yarışta güçlü/zayıf etiketi yok', () => {
+    const l = Array.from({ length: 10 }, (_, i) => soru(i, 'Past Simple', i < 4 ? 'blank' : 'correct'))
     const a = macAnalizi(l)
     expect(a.oneriler[0].tur).toBe('bos')
     expect(a.oneriler[0].metin).toMatch(/^4 /)
-    expect(a.enGuclu).toBeNull() // tek ders: etiket yok
-  })
-
-  it('konu bilgisi varsa öneri konu adıyla ve konu filtreli', () => {
-    const l = karisik.map(q => (q.ders === 'Fizik (AYT)' ? { ...q, topic: 'Kuvvet ve Hareket' } : q))
-    const a = macAnalizi(l)
-    expect(a.oneriler[0].metin).toContain("Fizik · Kuvvet ve Hareket'te 2 soru kaçırdın.")
-    expect(a.oneriler[0].eylem).toEqual({ etiket: 'Bu 2 soruyu çöz', ders: 'Fizik (AYT)', konu: 'Kuvvet ve Hareket' })
-    const karma = karisik.map(q => (q.position === 4 ? { ...q, topic: 'Elektrik' } : q))
-    expect(macAnalizi(karma).oneriler[0].metin).toContain("Fizik'te 3 sorunun 2'sini kaçırdın, en çok Elektrik konusunda.")
-    expect(macAnalizi(karma).oneriler[0].eylem?.konu).toBeUndefined()
+    expect(a.enGuclu).toBeNull()
+    expect(a.enZayif).toBeNull()
   })
 
   it('hepsi doğru → yalnızca kutlama, deterministik', () => {
-    const l = Array.from({ length: 10 }, (_, i) => soru(i, i < 5 ? 'Fizik (AYT)' : 'Kimya (AYT)', 'correct'))
+    const l = Array.from({ length: 10 }, (_, i) => soru(i, i < 5 ? 'to be' : 'Present Simple', 'correct', 8000, 'a1'))
     const a = macAnalizi(l)
     expect(a.oneriler).toHaveLength(1)
     expect(a.oneriler[0].tur).toBe('kutlama')
@@ -117,64 +97,70 @@ describe('maç analizi', () => {
 })
 
 describe('performans: konular ve mini program', () => {
-  const konu = (subject: string, topic: string, correct: number, wrong: number) => {
+  const konu = (level: Seviye, topic: string, correct: number, wrong: number) => {
     const answered = correct + wrong
-    return { exam: 'yks' as const, subject, topic, answered, correct, accuracy: Math.round((1000 * correct) / answered) / 10, lowSample: answered < 3 }
+    return { level, topic, answered, correct, accuracy: Math.round((1000 * correct) / answered) / 10, lowSample: answered < 3 }
   }
   const ornek: PerformanceStats = {
     totals: { games: 9, answered: 89, correct: 53, wrong: 36, blank: 9, avgTimeMs: 8000, accuracy: 59.6 },
-    bySubject: [],
+    byLevel: [],
     byTopic: [
-      konu('Matematik (AYT)', 'Türev', 9, 5),
-      konu('Matematik (AYT)', 'Logaritma', 4, 6),
-      konu('Matematik (AYT)', 'Fonksiyonlar', 10, 2),
-      konu('Fizik (AYT)', 'Kuvvet ve Hareket', 3, 6),
-      konu('Fizik (AYT)', 'Elektrik', 3, 3),
-      konu('Fizik (AYT)', 'Optik', 1, 1),
-      konu('Fizik (AYT)', 'Diğer', 0, 5),
-      konu('Kimya (TYT)', 'Mol Kavramı', 6, 2),
-      konu('Kimya (TYT)', 'Asitler ve Bazlar', 6, 1),
-      konu('Türkçe (TYT)', 'Sözcükte Anlam', 9, 6),
-      konu('Tarih (TYT)', 'Osmanlı Tarihi', 2, 0),
+      konu('a1', 'to be', 9, 5),
+      konu('a1', 'Present Simple', 4, 6),
+      konu('a1', 'Vocabulary: Food', 10, 2),
+      konu('a2', 'Past Simple', 3, 6),
+      konu('a2', 'Vocabulary: Travel', 3, 3),
+      konu('a2', 'going to', 1, 1),
+      konu('a2', 'Diğer', 0, 5),
+      konu('b1', 'Present Perfect', 6, 2),
+      konu('b1', 'Phrasal Verbs', 6, 1),
+      konu('b1', 'First & Second Conditional', 9, 6),
+      konu('b2', 'Collocations', 2, 0),
     ],
     daily: [],
     streakDays: 3,
   }
-  const st = async () => ornek
 
-  it('zorlanan konular: az örnekli atlanır, doğruluk artan', async () => {
-    const s = await st()
-    const z = zorlananKonular(s)
+  it('zorlanan konular: az örnekli atlanır, doğruluk artan', () => {
+    const z = zorlananKonular(ornek)
     expect(z.length).toBeGreaterThanOrEqual(3)
     expect(z.length).toBeLessThanOrEqual(5)
     expect(z.some(t => t.lowSample)).toBe(false)
-    expect(z[0].topic).toBe('Kuvvet ve Hareket')
+    expect(z[0].topic).toBe('Past Simple')
     for (let i = 1; i < z.length; i++) expect(z[i].accuracy).toBeGreaterThanOrEqual(z[i - 1].accuracy)
-    const g = gucluKonular(s)
+    const g = gucluKonular(ornek)
     expect(g).toHaveLength(3)
     expect(g.some(t => z.includes(t))).toBe(false)
   })
 
-  it('mini program: 3 gün, deterministik, defter sayısına göre görev', async () => {
-    const s = await st()
-    const sayi = { 'Fizik (AYT)': 5, 'Fizik (AYT)|Kuvvet ve Hareket': 4 }
-    const p1 = miniProgram(s, sayi)
+  it('mini program: 3 gün, deterministik, defter sayısına göre görev', () => {
+    const sayi = { a2: 5, 'a2|Past Simple': 4 }
+    const p1 = miniProgram(ornek, sayi)
     expect(p1.map(g => g.gun)).toEqual([1, 2, 3])
-    expect(p1[0].metin).toBe("Fizik · Kuvvet ve Hareket: Yanlışlarım'daki 4 soruyu çöz")
-    expect(p1[0].eylem).toMatchObject({ tur: 'defter', ders: 'Fizik (AYT)', konu: 'Kuvvet ve Hareket' })
+    expect(p1[0].metin).toBe("A2 · Past Simple: Yanlışlarım'daki 4 soruyu çöz")
+    expect(p1[0].eylem).toMatchObject({ tur: 'defter', level: 'a2', konu: 'Past Simple' })
     expect(p1.some(g => g.topic === 'Diğer')).toBe(false)
-    expect(p1[1].metin).toMatch(/: 1 (Sayısal|TYT) yarış$/)
+    expect(p1[1].metin).toMatch(/: 1 yarış daha$/)
+    expect(p1[1].eylem).toMatchObject({ tur: 'yaris' })
     expect(p1[2].metin).toMatch(/10 soruluk yarışta %\d0 hedefle$/)
-    expect(miniProgram(s, sayi)).toEqual(p1)
-    const p2 = miniProgram(s, { 'Fizik (AYT)': 3 }) // derste var ama konuda yok → yarış görevi
-    expect(p2[0].eylem.tur).toBe('yaris')
+    expect(miniProgram(ornek, sayi)).toEqual(p1)
+    const p2 = miniProgram(ornek, { a2: 3 }) // seviyede var ama konuda yok → yarış görevi
+    expect(p2[0].eylem).toMatchObject({ tur: 'yaris', level: 'a2', topic: 'Past Simple' })
   })
 
-  it('ders → kategori', () => {
-    expect(dersKategorisi('yks', 'Fizik (AYT)')).toBe('sayisal')
-    expect(dersKategorisi('yks', 'Türkçe (TYT)')).toBe('tyt')
-    expect(dersKategorisi('yks', 'Edebiyat (AYT)')).toBe('esit_agirlik')
-    expect(dersKategorisi('lgs', 'Fen Bilimleri (LGS)')).toBe('lgs_sayisal')
-    expect(dersKategorisi('lgs', 'Türkçe (LGS)')).toBe('lgs_sozel')
+  it('konu verisi yoksa seviyeden Karışık program', () => {
+    const s: PerformanceStats = { ...ornek, byTopic: [], byLevel: [{ level: 'b1', answered: 20, correct: 9, accuracy: 45, avgTimeMs: 9000 }] }
+    const p = miniProgram(s)
+    expect(p[0].metin).toBe('B1 · Karışık: bu konuda 1 yarışa gir')
+    expect(p[0].eylem).toMatchObject({ tur: 'yaris', level: 'b1', topic: null })
+  })
+
+  it('defter sayıları: seviye ve seviye|konu', () => {
+    expect(defterSayilari([{ level: 'a1', topic: 'to be' }, { level: 'a1', topic: 'to be' }, { level: 'b2', topic: 'Collocations' }])).toEqual({
+      a1: 2,
+      'a1|to be': 2,
+      b2: 1,
+      'b2|Collocations': 1,
+    })
   })
 })

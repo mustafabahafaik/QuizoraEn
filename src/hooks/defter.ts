@@ -2,21 +2,18 @@
 // (mock modda da gerçek modda da aynı yer). Sayfalar defteri yalnızca buradan kullanır.
 import { dilAl, t, yerelAyar } from '../i18n'
 import { api } from '../lib/client'
-import type { MistakeItem, MistakeSummary, PracticeResult, Secenek, Sinav } from '../types'
+import type { MistakeItem, MistakeSummary, PracticeResult, Secenek, Seviye } from '../types'
 
 export type { MistakeItem, MistakeSummary, PracticeResult }
 
 export const getMistakeSummary = (): Promise<MistakeSummary> => api.getMistakeSummary()
-export const getMistakes = (opts?: { exam?: Sinav; subject?: string; limit?: number }): Promise<MistakeItem[]> => api.getMistakes(opts)
+export const getMistakes = (opts?: { level?: Seviye; topic?: string; limit?: number }): Promise<MistakeItem[]> => api.getMistakes(opts)
 export const practiceAnswer = (questionId: string, selected: Secenek): Promise<PracticeResult> => api.practiceAnswer(questionId, selected)
 export const removeMistake = (questionId: string): Promise<void> => api.removeMistake(questionId)
 
 // ---------------------------------------------------------------------
 // Yardımcılar (arayüz)
 // ---------------------------------------------------------------------
-/** "Fizik (AYT)" → "Fizik": satırdaki küçük çip için. Filtrede `subject` aynen kullanılır. */
-export const dersAdi = (d: string) => d.replace(/\s*\((AYT|TYT|LGS)\)\s*$/, '')
-
 /** "Tekrar çöz": en fazla `adet` soru; çok yanlış yapılanlar önce, eşitler kendi içinde karışık. */
 export function tekrarSec(l: MistakeItem[], adet = 10): MistakeItem[] {
   return l

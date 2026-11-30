@@ -13,6 +13,7 @@ const ESLEMELER: Esleme[] = [
   [tam('Bu oyuna erişimin yok'), 'sunucu.erisimYok'],
   [tam('Soru bulunamadı'), 'sunucu.soruYok'],
   [tam('Oyun bulunamadı'), 'sunucu.oyunYok'],
+  [/^Bu (oyundan|yarıştan) çıkarıldın\.?$/i, 'sunucu.cikarildin'],
   [/^(Kod bulunamadı|Oyun kodu geçersiz)\.?$/i, 'sunucu.kodYok'],
   [tam('Sıra dışı soru'), 'sunucu.siraDisi'],
   [tam('Geçersiz şık'), 'sunucu.gecersizSik'],
