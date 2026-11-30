@@ -217,7 +217,6 @@
   .xp-cubuk i { transition: none; }
 }
 .kazanan .ust-bar { padding-left: 0; padding-right: 0; }
-.kazanan .logo { color: #fff; }
 
 /* ---------- Soru kartı + şıklar (kenarlıksız; dolgu ve gölgeyle ayrılır) ---------- */
 :root { --yumusak-golge: 0 1px 2px color-mix(in srgb, var(--metin) 6%, transparent), 0 4px 14px color-mix(in srgb, var(--metin) 6%, transparent); }

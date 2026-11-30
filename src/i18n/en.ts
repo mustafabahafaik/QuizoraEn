@@ -7,6 +7,9 @@ export const en: Record<Anahtar, string> = {
   'dil.tr': 'Türkçe',
   'dil.en': 'English',
 
+  // Brand: product tag next to the logo
+  'marka.urun': 'Quiz Arena',
+
   // Common
   'ortak.anaSayfa': 'Quizora home',
   'ortak.geriDon': 'Go back',

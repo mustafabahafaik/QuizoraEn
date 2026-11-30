@@ -6,6 +6,9 @@ export const tr = {
   'dil.tr': 'Türkçe',
   'dil.en': 'English',
 
+  // Marka: logonun yanındaki ürün etiketi
+  'marka.urun': 'Quiz Arena',
+
   // Ortak
   'ortak.anaSayfa': 'Quizora ana sayfa',
   'ortak.geriDon': 'Geri dön',

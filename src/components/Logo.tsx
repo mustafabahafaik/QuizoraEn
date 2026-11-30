@@ -5,12 +5,16 @@ import DilAnahtari from './DilAnahtari'
 import { IkGeri } from './Ikon'
 import SesButonu from './SesButonu'
 
-/** "quizora." logosu: Outfit 800, mobilde 32px, web'de 38px; turuncu nokta yazıyla orantılı. Ana sayfaya götürür. */
+/**
+ * English Express logosu + altında ürün etiketi ("Quiz Arena", i18n: marka.urun). Ana sayfaya götürür.
+ * Görsel 440×72: yükseklik CSS'te ekrana göre 26 → 34px; kaynak bunun ≥2 katı olduğundan retina'da keskin kalır.
+ */
 export default function Logo({ className = '' }: { className?: string }) {
   const { t } = useDil()
   return (
     <Link to="/" className={`logo ${className}`} aria-label={t('ortak.anaSayfa')}>
-      quizora<span className="logo-nokta">.</span>
+      <img className="logo-gorsel" src="/brand/english-express-logo.png" alt="English Express" width={440} height={72} decoding="async" draggable={false} />
+      <span className="logo-urun">{t('marka.urun')}</span>
     </Link>
   )
 }
