@@ -15,6 +15,7 @@ import {
   type MistakeItem,
   type MistakeSummary,
 } from '../hooks/defter'
+import { useDil } from '../hooks/useDil'
 import { useSes } from '../hooks/useSes'
 import { useWeb } from '../hooks/useWeb'
 import type { Sinav } from '../types'
@@ -36,12 +37,13 @@ function DefterSatir({ m, aktif, onAc, onCikar }: { m: MistakeItem; aktif: boole
   const [dx, setDx] = useState(0)
   const bas = useRef<{ x: number; y: number; yatay: boolean | null } | null>(null)
   const kaydi = useRef(false)
+  const { t } = useDil()
 
   return (
     <li className={`df-satir-kap${dx < 0 ? ' kayiyor' : ''}`}>
       <div className={`df-arka${dx <= -KAYDIR_ESIK ? ' hazir' : ''}`} aria-hidden="true">
         <IkCarpi boyut={18} />
-        Defterden çıkar
+        {t('defter.cikar')}
       </div>
       <button
         type="button"
@@ -81,15 +83,15 @@ function DefterSatir({ m, aktif, onAc, onCikar }: { m: MistakeItem; aktif: boole
       >
         <span className="df-satir-ust">
           <span className="ders-cip">{dersAdi(m.subject)}</span>
-          <span className={`df-cevap ${m.lastAnswer ? 'y' : 'b'}`}>{m.lastAnswer ? `Senin: ${m.lastAnswer}` : 'Boş'}</span>
+          <span className={`df-cevap ${m.lastAnswer ? 'y' : 'b'}`}>{m.lastAnswer ? t('defter.senin', { sik: m.lastAnswer }) : t('defter.bos')}</span>
         </span>
         <span className="df-metin">{m.text}</span>
         <small className="df-alt">
           {m.topic ? `${m.topic} · ` : ''}
-          {m.wrongCount} kez yanlış · {neZaman(m.lastWrongAt)}
+          {t('defter.kezYanlis', { n: m.wrongCount })} · {neZaman(m.lastWrongAt)}
         </small>
       </button>
-      <button type="button" className="df-sil" aria-label="Defterden çıkar" onClick={onCikar}>
+      <button type="button" className="df-sil" aria-label={t('defter.cikar')} onClick={onCikar}>
         <IkCarpi boyut={16} />
       </button>
     </li>
@@ -101,6 +103,7 @@ export default function Yanlislarim() {
   const web = useWeb()
   const { muzikModu } = useSes()
   useEffect(() => muzikModu('sakin'), [muzikModu])
+  const { t } = useDil()
 
   const [ozet, setOzet] = useState<MistakeSummary | null>(null)
   const [liste, setListe] = useState<MistakeItem[] | null>(null)
@@ -218,7 +221,7 @@ export default function Yanlislarim() {
       <DevreHatlari kose="sag-kenar" ust={260} boyut={200} soluk />
       <div className="icerik">
         <header className="ust-bar">
-          <button type="button" className="geri-btn" aria-label="Ana menüye dön" onClick={() => git('/menu')}>
+          <button type="button" className="geri-btn" aria-label={t('ortak.anaMenuyeDon')} onClick={() => git('/menu')}>
             <IkGeri />
           </button>
           <div className="ust-sag">
@@ -229,42 +232,42 @@ export default function Yanlislarim() {
         <div className="df-sol">
           <div className="px-5">
             <h1 className="baslik">
-              Yanlışlarım<em>.</em>
+              {t('defter.baslik')}<em>.</em>
             </h1>
             <p className="alt-metin df-ozet">
               {liste === null
                 ? ' '
                 : bos
                   ? cozulen
-                    ? `${cozulen} soru çözüldü`
-                    : 'Henüz defterinde soru yok'
-                  : `${toplam} soru seni bekliyor${cozulen ? ` · ${cozulen} soru çözüldü` : ''}`}
+                    ? t('defter.cozuldu', { n: cozulen })
+                    : t('defter.henuzYok')
+                  : `${t('defter.bekliyor', { n: toplam })}${cozulen ? ` · ${t('defter.cozuldu', { n: cozulen })}` : ''}`}
             </p>
           </div>
 
           {hata ? (
             <div className="hata-kutu" role="alert">
-              Yüklenemedi, tekrar dene.{' '}
+              {t('ortak.yuklenemedi')}{' '}
               <button type="button" className="underline" onClick={() => setYenile(y => y + 1)}>
-                Tekrar dene
+                {t('ortak.tekrarDene')}
               </button>
             </div>
           ) : bos ? (
             <DefterTemiz onDon={() => git('/menu')} />
           ) : (
             <>
-              <div className="sinav-sec df-sinav" role="tablist" aria-label="Sınav">
+              <div className="sinav-sec df-sinav" role="tablist" aria-label={t('menu.sinav')}>
                 {(['yks', 'lgs'] as const).map(s => (
                   <button key={s} type="button" role="tab" aria-selected={sinav === s} onClick={() => sinavDegis(s)}>
                     <b>{s.toUpperCase()}</b>
-                    <span>{liste ? `${sinavSayi[s]} soru` : '…'}</span>
+                    <span>{liste ? t('defter.soruSayisi', { n: sinavSayi[s] }) : '…'}</span>
                   </button>
                 ))}
               </div>
 
-              <div className="df-cipler" role="tablist" aria-label="Ders">
+              <div className="df-cipler" role="tablist" aria-label={t('defter.ders')}>
                 <button type="button" role="tab" aria-selected={ders === null} className="df-cip" onClick={() => setDers(null)}>
-                  Tümü <b>{sinavSayi[sinav]}</b>
+                  {t('defter.tumu')} <b>{sinavSayi[sinav]}</b>
                 </button>
                 {dersler.map(([d, n]) => (
                   <button key={d} type="button" role="tab" aria-selected={ders === d} className="df-cip" onClick={() => setDers(d)}>
@@ -275,11 +278,11 @@ export default function Yanlislarim() {
 
               <div className="df-aksiyon">
                 <Button onClick={() => baslat(tekrarSec(filtreli))} disabled={!tekrarAdet} ikonSol={<IkDefter />}>
-                  Tekrar çöz ({tekrarAdet})
+                  {t('defter.tekrarCoz', { n: tekrarAdet })}
                 </Button>
               </div>
 
-              <ul className="df-liste ic-kaydir" aria-label="Defterdeki sorular" aria-busy={liste === null}>
+              <ul className="df-liste ic-kaydir" aria-label={t('defter.sorular')} aria-busy={liste === null}>
                 {liste === null ? (
                   Array.from({ length: 5 }, (_, k) => (
                     <li key={k} className="df-iskelet" aria-hidden="true">
@@ -289,7 +292,7 @@ export default function Yanlislarim() {
                     </li>
                   ))
                 ) : filtreli.length === 0 ? (
-                  <li className="df-bos">Bu sınavda defterinde soru yok.</li>
+                  <li className="df-bos">{t('defter.buSinavdaYok')}</li>
                 ) : (
                   filtreli.map(m => (
                     <DefterSatir
@@ -307,7 +310,7 @@ export default function Yanlislarim() {
         </div>
 
         {web && (
-          <aside className="df-sag" aria-label="Çalışma paneli">
+          <aside className="df-sag" aria-label={t('defter.calismaPaneli')}>
             {oturum ? (
               <CalismaPaneli
                 key={oturum.tur}
@@ -323,8 +326,8 @@ export default function Yanlislarim() {
                 <span className="defter-ikon">
                   <IkDefter boyut={28} />
                 </span>
-                <b>Çalışmaya hazır</b>
-                <p>Soldan bir soruya dokun ya da “Tekrar çöz”e bas. Sayaç yok, acele yok.</p>
+                <b>{t('defter.hazir')}</b>
+                <p>{t('defter.hazirAlt')}</p>
               </div>
             )}
           </aside>
@@ -333,9 +336,9 @@ export default function Yanlislarim() {
 
       {tost && (
         <div className="df-tost" role="status">
-          <span>Defterden çıkarıldı</span>
+          <span>{t('defter.cikarildi')}</span>
           <button type="button" onClick={geriAl}>
-            Geri al
+            {t('defter.geriAl')}
           </button>
         </div>
       )}

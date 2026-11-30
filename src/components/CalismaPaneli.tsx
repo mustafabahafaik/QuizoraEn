@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { dersAdi, getMistakeSummary, practiceAnswer, type MistakeItem, type PracticeResult } from '../hooks/defter'
 import { getDailyTasks, ilerleyenler, type DailyTask, type DailyTasks } from '../hooks/gorevler'
 import { hataMesaji } from '../hooks/hata'
+import { useDil } from '../hooks/useDil'
 import { useSes } from '../hooks/useSes'
 import type { Secenek } from '../types'
 import Button from './Button'
@@ -62,14 +63,15 @@ function Sayar({ hedef }: { hedef: number }) {
 
 /** Boş defter: büyük onay + "Defterin tertemiz!" */
 export function DefterTemiz({ onDon }: { onDon: () => void }) {
+  const { t } = useDil()
   return (
     <div className="df-temiz">
       <span className="df-temiz-ikon">
         <IkTik boyut={44} />
       </span>
-      <h2>Defterin tertemiz!</h2>
-      <p>Yanlış ya da boş bıraktığın sorular yarıştan sonra buraya düşer.</p>
-      <Button onClick={onDon}>Yarışmaya dön</Button>
+      <h2>{t('calisma.tertemiz')}</h2>
+      <p>{t('calisma.tertemizAlt')}</p>
+      <Button onClick={onDon}>{t('calisma.yarismayaDon')}</Button>
     </div>
   )
 }
@@ -98,6 +100,7 @@ interface Kayit {
 export default function CalismaPaneli({ sorular, onKapat, onDeftereDon, onYeniden, onDegisti, panel = false }: Props) {
   const git = useNavigate()
   const { efekt } = useSes()
+  const { t } = useDil()
   const [i, setI] = useState(0)
   const [secim, setSecim] = useState<Secenek | null>(null)
   const [sonuc, setSonuc] = useState<PracticeResult | null>(null)
@@ -175,10 +178,10 @@ export default function CalismaPaneli({ sorular, onKapat, onDeftereDon, onYenide
   const altSinif = panel ? 'cz-alt' : 'alt-cta cz-alt'
 
   return (
-    <section className={`cz${panel ? ' cz-panel' : ''}`} aria-label="Çalışma modu">
+    <section className={`cz${panel ? ' cz-panel' : ''}`} aria-label={t('calisma.mod')}>
       <div className="cz-ust">
-        <span className="etiket">{bitti ? 'Çalışma modu · bitti' : `Çalışma modu · ${Math.min(i + 1, n)}/${n}`}</span>
-        <button type="button" className="cz-kapat" aria-label="Çalışmayı kapat" onClick={onKapat}>
+        <span className="etiket">{bitti ? t('calisma.modBitti') : t('calisma.modSira', { i: Math.min(i + 1, n), n })}</span>
+        <button type="button" className="cz-kapat" aria-label={t('calisma.kapat')} onClick={onKapat}>
           <IkCarpi boyut={20} />
         </button>
       </div>
@@ -189,27 +192,27 @@ export default function CalismaPaneli({ sorular, onKapat, onDeftereDon, onYenide
       {bitti ? (
         <div className="cz-govde cz-bitis" ref={govde}>
           {n > 0 && dogruSayi === n && <Konfeti />}
-          <span className="etiket">Oturum özeti</span>
+          <span className="etiket">{t('calisma.ozet')}</span>
           <div className="cz-skor">
-            <b>{dogruSayi}</b>/{n} <small>doğru</small>
+            <b>{dogruSayi}</b>/{n} <small>{t('calisma.dogru')}</small>
           </div>
           <p className="cz-cikan">
             <b>
               <Sayar hedef={dogruSayi} />
             </b>{' '}
-            soru defterden çıktı
+            {t('calisma.cikti', { n: dogruSayi })}
           </p>
           <p className="cz-kalan">
-            {kalanToplam === null ? ' ' : kalanToplam === 0 ? 'Defterin tertemiz!' : `Defterinde ${kalanToplam} soru kaldı`}
+            {kalanToplam === null ? ' ' : kalanToplam === 0 ? t('calisma.tertemiz') : t('calisma.kaldi', { n: kalanToplam })}
           </p>
           {gorevIlerledi && <GorevBandi gorev={gorevIlerledi} onAl={() => git('/menu?gorevler=ac')} />}
           <div className="cz-bitis-btn">
-            {kalanlar.length > 0 && <Button onClick={() => onYeniden(kalanlar)}>Kalanları tekrar çöz ({kalanlar.length})</Button>}
+            {kalanlar.length > 0 && <Button onClick={() => onYeniden(kalanlar)}>{t('calisma.kalanlariCoz', { n: kalanlar.length })}</Button>}
             <Button tur={kalanlar.length > 0 ? 'iki' : 'ana'} onClick={onDeftereDon}>
-              Deftere dön
+              {t('calisma.deftereDon')}
             </Button>
             <Button tur="uc" onClick={() => git('/menu')}>
-              Ana menü
+              {t('calisma.anaMenu')}
             </Button>
           </div>
         </div>
@@ -217,9 +220,9 @@ export default function CalismaPaneli({ sorular, onKapat, onDeftereDon, onYenide
         <>
           <div className="cz-govde" ref={govde}>
             <p className="cz-gecen">
-              Geçen sefer:{' '}
-              <b className={q.lastAnswer ? 'y' : 'b'}>{q.lastAnswer ? `${q.lastAnswer} (yanlış)` : 'boş bıraktın'}</b>
-              {q.wrongCount > 1 && <span> · {q.wrongCount} kez yanlış</span>}
+              {t('calisma.gecenSefer')}{' '}
+              <b className={q.lastAnswer ? 'y' : 'b'}>{q.lastAnswer ? t('calisma.gecenYanlis', { sik: q.lastAnswer }) : t('calisma.gecenBos')}</b>
+              {q.wrongCount > 1 && <span> · {t('defter.kezYanlis', { n: q.wrongCount })}</span>}
             </p>
             <div key={q.questionId} className="soru-sahne soru-gir">
               <div className="soru-kart">
@@ -233,7 +236,7 @@ export default function CalismaPaneli({ sorular, onKapat, onDeftereDon, onYenide
                 {q.imageUrl && <img src={q.imageUrl} alt="" />}
                 <div className="metin">{q.text}</div>
               </div>
-              <div className={`siklar${harfler.length <= 4 ? ' siklar-4' : ''}`} role="group" aria-label="Şıklar">
+              <div className={`siklar${harfler.length <= 4 ? ' siklar-4' : ''}`} role="group" aria-label={t('oyun.siklar')}>
                 {harfler.map((h, k) => {
                   let cls = ''
                   let ikon: 'tik' | 'carpi' | null = null
@@ -274,11 +277,11 @@ export default function CalismaPaneli({ sorular, onKapat, onDeftereDon, onYenide
               <div className="cz-sonuc" ref={sonucKutu} role="status" aria-live="polite">
                 {sonuc.isCorrect ? (
                   <span className="cz-cikti">
-                    <IkTik boyut={16} /> Defterden çıktı
+                    <IkTik boyut={16} /> {t('calisma.defterdenCikti')}
                   </span>
                 ) : (
                   <p className="cz-kaldi">
-                    Doğru cevap <b>{sonuc.correctOption}</b> · Defterde kalmaya devam ediyor
+                    {t('calisma.dogruCevap')} <b>{sonuc.correctOption}</b> · {t('calisma.defterdeKaliyor')}
                   </p>
                 )}
                 <div className="inc-neden">
@@ -286,8 +289,8 @@ export default function CalismaPaneli({ sorular, onKapat, onDeftereDon, onYenide
                     <IkAmpul />
                   </span>
                   <div>
-                    <b>Neden doğru?</b>
-                    <p>{sonuc.explanation ?? 'Bu soru için açıklama henüz yok.'}</p>
+                    <b>{t('inceleme.nedenDogru')}</b>
+                    <p>{sonuc.explanation ?? t('calisma.aciklamaYok')}</p>
                   </div>
                 </div>
               </div>
@@ -297,7 +300,7 @@ export default function CalismaPaneli({ sorular, onKapat, onDeftereDon, onYenide
 
           <div className={altSinif}>
             <Button onClick={sonraki} disabled={!sonuc && !hata}>
-              {i + 1 >= n ? 'Sonucu gör' : 'Sonraki soru →'}
+              {t(i + 1 >= n ? 'calisma.sonucuGor' : 'calisma.sonrakiSoru')}
             </Button>
           </div>
         </>
