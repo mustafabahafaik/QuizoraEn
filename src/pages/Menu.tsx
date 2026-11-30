@@ -11,7 +11,7 @@ import { IkArti, IkDefter, IkGrafik, IkSimsek } from '../components/Ikon'
 import KademeRozet from '../components/KademeRozet'
 import Logo, { GeriButonu } from '../components/Logo'
 import SesButonu from '../components/SesButonu'
-import { KATEGORILER, KategoriIkon, kategoriBul } from '../components/Kategoriler'
+import { SEVIYELER, seviyeAdAnahtari, seviyeEtiketi, seviyeKod, seviyeMi } from '../components/Seviyeler'
 import { getMistakeSummary } from '../hooks/defter'
 import { BONUS_ID, claimDailyTask, gorevHataMetni, sessizHata } from '../hooks/gorevler'
 import { hamMesaj, hataMesaji } from '../hooks/hata'
@@ -21,37 +21,54 @@ import { useSes } from '../hooks/useSes'
 import { useSession } from '../hooks/useSession'
 import { etikettenAnahtar, rutbeAdi } from '../hooks/rutbe'
 import { api } from '../lib/client'
-import type { GlobalRow, Kategori, MyStats, Sinav } from '../types'
+import type { GlobalRow, MyStats, Seviye, TopicInfo } from '../types'
 
-const K_SINAV = 'quizora.sinav'
+const K_SEVIYE = 'quizoraen.seviye' // açılıştaki seviye kartlarıyla ortak
 const KOD_HARF = /[^ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/g
+const SORU_SAYISI = 10
 
-function sinavOku(): Sinav {
-  // Açılıştan ?sinav=lgs ile gelindiyse o sınav seçili açılır
+function seviyeOku(): Seviye {
+  // Açılıştan / Performansım'dan ?level=a2 ile gelindiyse o seviye seçili açılır
   try {
-    const q = new URLSearchParams(window.location.search).get('sinav')
-    if (q === 'yks' || q === 'lgs') {
-      localStorage.setItem(K_SINAV, q)
+    const q = new URLSearchParams(window.location.search).get('level')
+    if (seviyeMi(q)) {
+      localStorage.setItem(K_SEVIYE, q)
       return q
     }
   } catch {
     /* yok say */
   }
   try {
-    return localStorage.getItem(K_SINAV) === 'lgs' ? 'lgs' : 'yks'
+    const s = localStorage.getItem(K_SEVIYE)
+    return seviyeMi(s) ? s : 'a1'
   } catch {
-    return 'yks'
+    return 'a1'
   }
 }
 
-/** ?kategori=sayisal ile gelindiyse (Performansım → "Yarışa gir") o kategori seçili açılır. */
-function kategoriOku(sinav: Sinav): Kategori | null {
+/**
+ * ?topic=Past%20Simple ile gelindiyse o konu, ?topic=* ile Karışık seçili açılır (konular yüklenince
+ * oynanabilir değilse seçim kalkar). undefined = seçim yok, null = Karışık.
+ */
+function konuOku(): string | null | undefined {
   try {
-    const q = new URLSearchParams(window.location.search).get('kategori')
-    return KATEGORILER.find(c => c.k === q && c.sinav === sinav)?.k ?? null
+    const q = new URLSearchParams(window.location.search).get('topic')
+    if (q === null || q === '') return undefined
+    return q === '*' ? null : q
   } catch {
-    return null
+    return undefined
   }
+}
+
+/** Karışık: üç ok, birbirine geçen iki yol. */
+function IkKaristir() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 7h3.5c2.2 0 3.6 1 4.8 3l1.4 2.2c1.2 2 2.6 3 4.8 3H21" />
+      <path d="M3 17h3.5c1.5 0 2.6-.5 3.5-1.4M14 8.4c.9-.9 2-1.4 3.5-1.4H21" />
+      <path d="M18 4l3 3-3 3M18 14l3 3-3 3" />
+    </svg>
+  )
 }
 
 const azHareket = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
@@ -88,8 +105,12 @@ export default function Menu() {
   const git = useNavigate()
   const { profile, userId, loading } = useSession()
   const { t, sayi } = useDil()
-  const [sinav, setSinav] = useState<Sinav>(sinavOku)
-  const [secili, setSecili] = useState<Kategori | null>(() => kategoriOku(sinavOku()))
+  const [seviye, setSeviye] = useState<Seviye>(seviyeOku)
+  /** undefined = henüz seçilmedi, null = Karışık, string = konu */
+  const [konu, setKonu] = useState<string | null | undefined>(konuOku)
+  const [konular, setKonular] = useState<TopicInfo[] | null>(null)
+  const [konuHata, setKonuHata] = useState(false)
+  const [konuDeneme, setKonuDeneme] = useState(0)
   const [kod, setKod] = useState('')
   const [stat, setStat] = useState<MyStats | null>(null)
   const [lider, setLider] = useState<GlobalRow[] | null>(null)
@@ -120,6 +141,25 @@ export default function Menu() {
   useEffect(() => {
     if (!loading && !profile) git('/profil', { replace: true })
   }, [loading, profile, git])
+
+  // Seviyenin konuları (soru sayılarıyla). Gelen seçim artık oynanamıyorsa kaldırılır.
+  useEffect(() => {
+    let iptal = false
+    setKonular(null)
+    setKonuHata(false)
+    api.getTopics(seviye).then(
+      l => {
+        if (iptal) return
+        setKonular(l)
+        const toplam = l.reduce((t, k) => t + k.questionCount, 0)
+        setKonu(k => (k === undefined ? k : k === null ? (toplam >= SORU_SAYISI ? null : undefined) : l.some(x => x.topic === k && x.playable) ? k : undefined))
+      },
+      () => !iptal && setKonuHata(true),
+    )
+    return () => {
+      iptal = true
+    }
+  }, [seviye, konuDeneme])
 
   useEffect(() => {
     api.getMyStats().then(setStat, () => {})
@@ -178,12 +218,7 @@ export default function Menu() {
       git('/yanlislarim')
       return
     }
-    if (id === 'math10') {
-      // Matematik ağırlıklı alan seçili gelsin
-      sinavDegis(sinav)
-      setSecili(sinav === 'lgs' ? 'lgs_sayisal' : 'sayisal')
-    }
-    const hedef = id === 'quick1' ? '.hk-btn' : id === 'friends2' || id === 'math10' ? '.aksiyon' : '.kat-izgara'
+    const hedef = id === 'quick1' ? '.hk-btn' : id === 'friends2' ? '.aksiyon' : '.kat-izgara'
     window.setTimeout(() => document.querySelector(hedef)?.scrollIntoView({ block: 'center', behavior: azHareket() ? 'auto' : 'smooth' }), 60)
   }
 
@@ -198,22 +233,26 @@ export default function Menu() {
     return () => window.clearTimeout(t)
   }, [rutbeAtladi])
 
-  function sinavDegis(s: Sinav) {
-    setSinav(s)
-    setSecili(null)
+  function seviyeDegis(s: Seviye) {
+    if (s === seviye) return
+    setSeviye(s)
+    setKonu(undefined)
     try {
-      localStorage.setItem(K_SINAV, s)
+      localStorage.setItem(K_SEVIYE, s)
     } catch {
       /* yok say */
     }
   }
+
+  const secili = konu !== undefined
+  const secim = { level: seviye, topic: konu ?? null }
 
   async function lobiKur() {
     if (!secili) return
     setKuruluyor(true)
     setHata(null)
     try {
-      const { code } = await api.createGame(secili)
+      const { code } = await api.createGame(secim)
       git(`/lobi/${code}`)
     } catch (e) {
       setHata(hataMesaji(e))
@@ -221,14 +260,14 @@ export default function Menu() {
     }
   }
 
-  /** Hemen Katıl: aynı kategoride uygun herkese açık lobiye gir ya da yenisini aç. */
+  /** Hemen Katıl: aynı seviye + konuda uygun herkese açık lobiye gir ya da yenisini aç. */
   async function hemenKatil() {
     if (!secili || araniyor) return
     setAraniyor(true)
     setHata(null)
     try {
       // Radar en az ~0,8 sn görünsün (anında geçişte ne olduğu anlaşılmıyor)
-      const [{ code }] = await Promise.all([api.quickJoin(secili), new Promise(r => setTimeout(r, 800))])
+      const [{ code }] = await Promise.all([api.quickJoin(secim), new Promise(r => setTimeout(r, 800))])
       git(`/lobi/${code}`)
     } catch (e) {
       setHata(hataMesaji(e))
@@ -246,8 +285,8 @@ export default function Menu() {
 
   if (loading || !profile) return <Yukleniyor />
 
-  const kartlar = KATEGORILER.filter(c => c.sinav === sinav)
-  const bilgi = secili ? kategoriBul(secili) : null
+  const toplamSoru = konular?.reduce((t, k) => t + k.questionCount, 0) ?? 0
+  const karisikOynanir = toplamSoru >= SORU_SAYISI
 
   return (
     <main className="sayfa mn-sayfa">
@@ -309,36 +348,71 @@ export default function Menu() {
             <br />
             {t('menu.baslik2')}<em>.</em>
           </h1>
-          <p className="alt-metin">{t(sinav === 'yks' ? 'menu.altYks' : 'menu.altLgs')}</p>
+          <p className="alt-metin">{t('menu.altSeviye', { seviye: seviyeKod(seviye), ad: t(seviyeAdAnahtari(seviye)) })}</p>
         </div>
 
-        <div className="sinav-sec" role="tablist" aria-label={t('menu.sinav')}>
-          <button type="button" role="tab" aria-selected={sinav === 'yks'} onClick={() => sinavDegis('yks')}>
-            <b>YKS</b>
-            <span>{t('menu.universite')}</span>
-          </button>
-          <button type="button" role="tab" aria-selected={sinav === 'lgs'} onClick={() => sinavDegis('lgs')}>
-            <b>LGS</b>
-            <span>{t('menu.sinif8')}</span>
-          </button>
-        </div>
-
-        <div className="kat-izgara" key={sinav}>
-          {kartlar.map(c => (
-            <button key={c.k} type="button" className="kat" aria-pressed={secili === c.k} onClick={() => setSecili(c.k)}>
-              <span className="kat-ust">
-                <span className="kat-ikon">
-                  <KategoriIkon k={c.k} />
-                </span>
-                <b>{c.kisa}</b>
-              </span>
-              <span className="kat-ad">{c.ad}</span>
+        <div className="sinav-sec seviye-sec" role="tablist" aria-label={t('acilis.seviyeSec')}>
+          {SEVIYELER.map(s => (
+            <button key={s} type="button" role="tab" className={`sv-${s}`} aria-selected={seviye === s} aria-label={`${seviyeKod(s)} · ${t(seviyeAdAnahtari(s))}`} onClick={() => seviyeDegis(s)}>
+              <b>{seviyeKod(s)}</b>
+              <span>{t(seviyeAdAnahtari(s))}</span>
             </button>
           ))}
         </div>
 
-        <div className="dagilim" aria-live="polite" key={secili ?? 'bos'}>
-          {bilgi ? bilgi.dagilim.map(d => <Cip key={d}>{d}</Cip>) : <span className="ipucu">{t('menu.alanSecIpucu')}</span>}
+        <div className="kat-izgara konu-izgara" key={seviye} aria-busy={konular === null && !konuHata}>
+          {konuHata ? (
+            <div className="hata-kutu konu-hata" role="alert">
+              {t('ortak.yuklenemedi')}{' '}
+              <button type="button" className="underline" onClick={() => setKonuDeneme(n => n + 1)}>
+                {t('ortak.tekrarDene')}
+              </button>
+            </div>
+          ) : konular === null ? (
+            Array.from({ length: 5 }, (_, i) => <span key={i} className={`kat kat-iskelet${i === 0 ? ' genis' : ''}`} aria-hidden="true" />)
+          ) : (
+            <>
+              <button
+                type="button"
+                className="kat genis karisik"
+                aria-pressed={konu === null}
+                disabled={!karisikOynanir}
+                onClick={() => setKonu(null)}
+              >
+                <span className="kat-ust">
+                  <span className="kat-ikon">
+                    <IkKaristir />
+                  </span>
+                  <b>{t('konu.karisik')}</b>
+                </span>
+                <span className="kat-ad">{karisikOynanir ? t('konu.karisikAlt', { n: toplamSoru }) : t('konu.yakinda')}</span>
+              </button>
+              {konular.map(k => (
+                <button
+                  key={k.topic}
+                  type="button"
+                  className={`kat konu${k.playable ? '' : ' yakinda'}`}
+                  aria-pressed={konu === k.topic}
+                  disabled={!k.playable}
+                  onClick={() => setKonu(k.topic)}
+                >
+                  <b lang="en">{k.topic}</b>
+                  <span className="kat-ad">{k.playable ? t('konu.soruSayisi', { n: k.questionCount }) : t('konu.yakinda')}</span>
+                </button>
+              ))}
+            </>
+          )}
+        </div>
+
+        <div className="dagilim" aria-live="polite" key={`${seviye}|${konu === undefined ? '-' : (konu ?? '*')}`}>
+          {secili ? (
+            <>
+              <Cip dolu>{seviyeEtiketi(seviye, konu ?? null, t('konu.karisik'))}</Cip>
+              <Cip>{t('lobi.soruSayisi', { n: SORU_SAYISI })}</Cip>
+            </>
+          ) : (
+            <span className="ipucu">{t('menu.konuSecIpucu')}</span>
+          )}
         </div>
 
         <div className="mn-kartlar">

@@ -7,7 +7,7 @@ import HizCizgileri from '../components/HizCizgileri'
 import { BaglantiBandi, HataEkrani, Yukleniyor } from '../components/Durum'
 import { Tac } from '../components/Ikon'
 import KademeRozet from '../components/KademeRozet'
-import { sinavEtiketi } from '../components/Kategoriler'
+import { seviyeEtiketi } from '../components/Seviyeler'
 import { UstBar } from '../components/Logo'
 import { hamMesaj, hataMesaji } from '../hooks/hata'
 import { useDil } from '../hooks/useDil'
@@ -110,7 +110,7 @@ export default function Sonuc() {
     if (!oyun) return
     setKuruluyor(true)
     try {
-      const { code: yeni } = await api.createGame(oyun.kategori)
+      const { code: yeni } = await api.createGame({ level: oyun.level, topic: oyun.topic })
       git(`/lobi/${yeni}`, { replace: true })
     } catch (e) {
       setHata(hataMesaji(e))
@@ -164,7 +164,7 @@ export default function Sonuc() {
         <section className="kazanan">
           <HizCizgileri kose="sag-ust" boyut={200} koyu />
           {kazanan && <Konfeti renkler={MARKA_KONFETI} adet={44} />}
-          <UstBar sag={<span className="etiket">{t('sonuc.etiket', { sinav: sinavEtiketi(oyun.kategori) })}</span>} />
+          <UstBar sag={<span className="etiket">{t('sonuc.etiket', { secim: seviyeEtiketi(oyun.level, oyun.topic, t('konu.karisik')) })}</span>} />
           {kazanan && (
             <div className="sat">
               <button

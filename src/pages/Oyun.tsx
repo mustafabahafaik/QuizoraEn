@@ -8,7 +8,7 @@ import { BaglantiBandi, HataEkrani, Yukleniyor } from '../components/Durum'
 import HizBildirimi from '../components/HizBildirimi'
 import HizRozeti from '../components/HizRozeti'
 import { IkCarpi, IkTik } from '../components/Ikon'
-import { sinavEtiketi, sinavHarfleri } from '../components/Kategoriler'
+import { HARFLER, SeviyeRozeti } from '../components/Seviyeler'
 import SesButonu from '../components/SesButonu'
 import SureHalkasi from '../components/SureHalkasi'
 import { gorevAnlikKaydet } from '../hooks/gorevler'
@@ -23,8 +23,6 @@ import type { AnswerResult, PlayerState, Question, Secenek } from '../types'
 
 const GERI_BILDIRIM_MS = 1500
 const CIKIS_MS = 250
-/** "Tarih (AYT)" → "Tarih": çipte yalnızca ders adı. */
-const dersAdi = (d: string) => d.replace(/\s*\((AYT|TYT|LGS)\)\s*$/, '')
 
 type Sonuc = 'd' | 'y' | 'b'
 interface Geri { secenek: Secenek | null; sonuc: AnswerResult }
@@ -212,8 +210,10 @@ export default function Oyun() {
   const yanlisSayisi = Object.values(sonuclar).filter(v => v === 'y').length
   const benimPuan = puan ?? me.score
   const suAnki = pos ?? me.currentQ
-  // Şık sayısı sorudan gelir (boş/null şık gösterilmez); LGS'de E asla gösterilmez.
-  const harfler = soru ? sinavHarfleri(oyun.sinav).filter(h => soru.options[h]?.trim()) : []
+  // Her soru 4 şıklı (A–D); boş/null şık gösterilmez.
+  const harfler = soru ? HARFLER.filter(h => soru.options[h]?.trim()) : []
+  // Sınıf modunda (30 kişi) canlı sıralamada yalnızca ilk 5 + kendi sıran (PROJE §5)
+  const ilkN = oyun.mode === 'class' ? 5 : undefined
   const bitiren = oyun.speedupBy ? snapshot.players.find(p => p.userId === oyun.speedupBy) : null
 
   return (
@@ -223,7 +223,7 @@ export default function Oyun() {
       <HizCizgileri kose="sag-alt" boyut={180} soluk={!hizli} koyu={hizli} hiz={hizli ? 2.5 : 1} />
       {hizli && <Alevler son10={sayac.kalanMs <= 10000} />}
       <div className="icerik oyun-ust" ref={ekran}>
-        <CanliSerit oyuncular={snapshot.players} benId={userId ?? ''} koyu={hizli} hizli={hizli} toplamSoru={toplam} />
+        <CanliSerit oyuncular={snapshot.players} benId={userId ?? ''} koyu={hizli} hizli={hizli} toplamSoru={toplam} ilkN={ilkN} />
 
         <div className="durum-satir">
           <SureHalkasi kalanMs={sayac.kalanMs} toplamMs={oyun.durationMs} hizli={hizli} />
@@ -288,13 +288,15 @@ export default function Oyun() {
           <div key={soru.position} className={`soru-sahne soru-gir${cikiyor ? ' cik' : ''}`}>
             <div className="soru-kart">
               <div className="soru-ust">
-                <span className="ders-cip">{dersAdi(soru.ders)}</span>
-                <span className="sinav-yazi">{sinavEtiketi(oyun.kategori)}</span>
+                <span className="soru-etiket">
+                  <SeviyeRozeti level={soru.level} />
+                  <span className="ders-cip">{soru.topic}</span>
+                </span>
               </div>
               {soru.imageUrl && <img src={soru.imageUrl} alt="" />}
               <div className="metin">{soru.text}</div>
             </div>
-            <div className={`siklar${harfler.length <= 4 ? ' siklar-4' : ''}`} role="group" aria-label={t('oyun.siklar')}>
+            <div className="siklar siklar-4" role="group" aria-label={t('oyun.siklar')}>
               {harfler.map((h, i) => {
                 let cls = ''
                 let ikon: 'tik' | 'carpi' | null = null
@@ -352,7 +354,7 @@ export default function Oyun() {
             </button>
           </div>
         )}
-        <DikeySiralama oyuncular={snapshot.players} benId={userId ?? ''} toplamSoru={toplam} />
+        <DikeySiralama oyuncular={snapshot.players} benId={userId ?? ''} toplamSoru={toplam} ilkN={ilkN} />
       </div>
 
       {geri && (

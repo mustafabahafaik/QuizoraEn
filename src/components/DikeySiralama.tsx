@@ -58,10 +58,13 @@ function Sayac({ deger }: { deger: number }) {
  * avatarı puanına göre ilerler (translateX). Sıra değişince şeritler slotlar arasında kayar (translateY).
  * Mobilde gizlidir (orada CanliSerit var). Yalnızca transform ve opacity anime edilir.
  */
-export default function DikeySiralama({ oyuncular, benId, toplamSoru = 10 }: { oyuncular: PlayerState[]; benId: string; toplamSoru?: number }) {
+export default function DikeySiralama({ oyuncular: tumOyuncular, benId, toplamSoru = 10, ilkN }: { oyuncular: PlayerState[]; benId: string; toplamSoru?: number; ilkN?: number }) {
   const { t } = useDil()
-  const sirali = rankPlayers(oyuncular)
+  // Sınıf modu: ilk N + kendi sıran (sıra numarası gerçek kalır, satır yeri listedeki konum)
+  const hepsi = rankPlayers(tumOyuncular)
+  const sirali = ilkN ? hepsi.filter(p => p.rank <= ilkN || p.userId === benId) : hepsi
   const sira = new Map(sirali.map((p, i) => [p.userId, i]))
+  const oyuncular = tumOyuncular.filter(p => sira.has(p.userId))
   const liste = useRef<HTMLOListElement>(null)
   const [genislik, setGenislik] = useState(300)
   const [iz, setIz] = useState<Record<string, Iz>>({})

@@ -10,7 +10,7 @@ import { BaslamaHalkasi, Radar } from '../components/HizliBekleme'
 import { IkGeri, IkKopya, IkSimsek, IkTik } from '../components/Ikon'
 import KademeRozet from '../components/KademeRozet'
 import SesButonu from '../components/SesButonu'
-import { sinavEtiketi } from '../components/Kategoriler'
+import { seviyeEtiketi } from '../components/Seviyeler'
 import { hataMesaji } from '../hooks/hata'
 import { useDil } from '../hooks/useDil'
 import { useCountdown } from '../hooks/useCountdown'
@@ -19,7 +19,6 @@ import { useSes } from '../hooks/useSes'
 import { rutbeAdi } from '../hooks/rutbe'
 import { api } from '../lib/client'
 
-const LOBI_SINIRI = 5
 /** Sunucu startIfReady'de started_at = now() + 3 sn yazar; herkese açık geri sayım bu payı da içerir. */
 const BASLAMA_PAYI = 3000
 /** 2. oyuncu gelince autoStartAt = +10 sn; halkanın tam dolu hâli (10 + 3 sn). */
@@ -174,7 +173,7 @@ export default function Lobi() {
     setHata(null)
     try {
       await api.leaveGame(oyun.id).catch(() => {})
-      const { code: yeniKod } = await api.createGame(oyun.kategori)
+      const { code: yeniKod } = await api.createGame({ level: oyun.level, topic: oyun.topic })
       git(`/lobi/${yeniKod}`, { replace: true })
     } catch (e) {
       setHata(hataMesaji(e))
@@ -229,15 +228,19 @@ export default function Lobi() {
   const geriSayimGoster = sayac.phase === 'gerisayim' || onSayim
   const geriSayimSayi = sayac.phase === 'gerisayim' ? sayac.geriSayim : Math.min(3, Math.max(1, Math.ceil((kalanMs ?? 0) / 1000)))
 
+  // Sınıf lobisinde (30 kişi) boş yer tutucu çizilmez; sayaç "18 / 30" yeter
+  const sinir = oyun.maxPlayers
+  const sinif = oyun.mode === 'class'
+  const bosSlot = sinif ? 0 : Math.max(0, sinir - oyuncular.length)
   const slotlar = (
     <>
       <div className="slot-baslik">
         <span className="etiket">{t('lobi.oyuncular')}</span>
         <span className="etiket">
-          {oyuncular.length}/{LOBI_SINIRI}
+          {oyuncular.length}/{sinir}
         </span>
       </div>
-      <div className="slotlar">
+      <div className={`slotlar${sinif ? ' slotlar-sinif' : ''}`}>
         {oyuncular.map(p => (
           <div key={p.userId} className="slot dolu">
             <Avatar avatarKey={p.avatarKey} photoUrl={p.photoUrl} ad={p.displayName} boyut={38} ben={p.userId === userId} />
@@ -256,7 +259,7 @@ export default function Lobi() {
             )}
           </div>
         ))}
-        {Array.from({ length: Math.max(0, LOBI_SINIRI - oyuncular.length) }, (_, i) => (
+        {Array.from({ length: bosSlot }, (_, i) => (
           <div key={`bos-${i}`} className="slot bos">
             <span className="yer" />
             {t(acik ? 'lobi.rakipAraniyor' : 'lobi.bekleniyor')}
@@ -278,7 +281,8 @@ export default function Lobi() {
           </button>
           <div className="ust-sag">
             <Cip ikon={acik ? <IkSimsek boyut={14} /> : undefined}>
-              {sinavEtiketi(oyun.kategori)} · {t('lobi.soruSayisi', { n: oyun.totalQuestions })}
+              {sinif ? `${t('lobi.sinifYarisi')} · ` : ''}
+              {seviyeEtiketi(oyun.level, oyun.topic, t('konu.karisik'))} · {t('lobi.soruSayisi', { n: oyun.totalQuestions })}
             </Cip>
             <SesButonu />
           </div>
@@ -315,7 +319,7 @@ export default function Lobi() {
                         {t('lobi.saniyeSonra1')} <em>{Math.max(0, Math.ceil((kalanMs ?? 0) / 1000))}</em> {t('lobi.saniyeSonra2', { n: Math.max(0, Math.ceil((kalanMs ?? 0) / 1000)) })}
                       </h1>
                       <p className="hk-alt">
-                        {t('lobi.oyuncuHazir', { n: oyuncular.length })}{oyuncular.length < LOBI_SINIRI ? t('lobi.besKisi') : ''}
+                        {t('lobi.oyuncuHazir', { n: oyuncular.length })}{oyuncular.length < sinir ? t('lobi.besKisi') : ''}
                       </p>
                     </>
                   )}
@@ -399,7 +403,7 @@ export default function Lobi() {
           </>
         ) : (
           <p className="bekle-not" style={{ fontSize: 15 }}>
-            {t('lobi.hostBaslatacak')}
+            {t(sinif ? 'lobi.ogretmenBaslatacak' : 'lobi.hostBaslatacak')}
           </p>
         )}
       </div>

@@ -2,10 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useDil } from '../hooks/useDil'
 import type { IncelemeVerisi } from '../hooks/useInceleme'
-import type { ReviewItem, Secenek } from '../types'
+import type { ReviewItem } from '../types'
 import { IkCarpi, IkTik } from './Ikon'
-
-const HARFLER: Secenek[] = ['A', 'B', 'C', 'D', 'E']
+import { HARFLER, SeviyeRozeti } from './Seviyeler'
 
 type Filtre = 'tumu' | 'yanlis' | 'bos'
 type Durum = 'dogru' | 'yanlis' | 'bos'
@@ -13,17 +12,11 @@ type Durum = 'dogru' | 'yanlis' | 'bos'
 const durumu = (q: ReviewItem): Durum => (q.outcome === 'blank' ? 'bos' : q.outcome === 'correct' ? 'dogru' : 'yanlis')
 const azHareket = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-/** "Matematik (AYT)" → "Mat"; şerit altındaki küçük ders kısaltması. */
-function kisalt(ders: string): string {
-  const d = ders.toLocaleLowerCase('tr-TR')
-  const tablo: Array<[string, string]> = [
-    ['matematik', 'Mat'], ['fizik', 'Fiz'], ['kimya', 'Kim'], ['biyoloji', 'Biy'], ['fen', 'Fen'],
-    ['inkılap', 'İnk'], ['tarih', 'Tar'], ['coğrafya', 'Coğ'], ['felsefe', 'Fel'], ['din', 'Din'],
-    ['edebiyat', 'Edb'], ['türkçe', 'Türk'], ['ingilizce', 'İng'],
-  ]
-  return tablo.find(([k]) => d.includes(k))?.[1] ?? ders.slice(0, 3)
+/** Şerit altındaki kısa konu: "Vocabulary: Travel" → "Travel", "Past Simple" → "Past". */
+function kisalt(konu: string): string {
+  const k = (konu.includes(':') ? konu.split(':').pop()! : konu).trim().split(/[\s/&]+/)[0] || konu
+  return k.length > 7 ? `${k.slice(0, 6)}.` : k
 }
-const dersAdi = (d: string) => d.replace(/\s*\((AYT|TYT|LGS)\)\s*$/, '')
 
 function Ampul() {
   return (
@@ -107,6 +100,8 @@ export default function SoruInceleme({ veri, acilacak }: { veri: IncelemeVerisi;
   }, [liste])
 
   const q = gorunen[konum] ?? null
+  // Tek konulu yarışta şerit altında konu tekrar etmesin; Karışık'ta kısa konu adı gösterilir
+  const cokKonu = useMemo(() => new Set((liste ?? []).map(x => x.topic)).size > 1, [liste])
 
   // Hangi sorular deftere girdi? Yanlışların hepsi; boşlardan yalnızca görülenler. Görülmeyen boşlar
   // (süre bitince açılmayanlar) sondadır, bu yüzden pozisyon sırasıyla ilk (eklenen − yanlış) boş girer.
@@ -178,7 +173,7 @@ export default function SoruInceleme({ veri, acilacak }: { veri: IncelemeVerisi;
                     {d === 'dogru' ? <IkTik boyut={16} /> : d === 'yanlis' ? <IkCarpi boyut={16} /> : <b>–</b>}
                     <i>{s.position + 1}</i>
                   </button>
-                  <small>{kisalt(s.ders)}</small>
+                  <small>{cokKonu ? kisalt(s.topic) : ''}</small>
                 </li>
               )
             })}
@@ -208,7 +203,8 @@ export default function SoruInceleme({ veri, acilacak }: { veri: IncelemeVerisi;
               onPointerCancel={() => (kaydirma.current = null)}
             >
               <div className="inc-baslik">
-                <span className="ders-cip">{dersAdi(q.ders)}</span>
+                <SeviyeRozeti level={q.level} />
+                <span className="ders-cip">{q.topic}</span>
                 {defterdekiler.has(q.position) && <span className="inc-defterde">{t('inceleme.defterde')}</span>}
                 <span className="inc-sira">
                   {t('inceleme.soruSira', { n: q.position + 1, t: toplam })}
@@ -225,7 +221,7 @@ export default function SoruInceleme({ veri, acilacak }: { veri: IncelemeVerisi;
                 <div className="metin">{q.text}</div>
               </div>
 
-              <div className={`siklar inc-siklar${Object.keys(q.options).length <= 4 ? ' siklar-4' : ''}`}>
+              <div className="siklar inc-siklar siklar-4">
                 {HARFLER.filter(h => q.options[h]?.trim()).map(h => {
                     const dogru = h === q.correctOption
                     const benim = h === q.selected && q.outcome === 'wrong'

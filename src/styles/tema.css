@@ -42,6 +42,11 @@
   --kor: var(--marka);
   --kivilcim: #FFB15C;
   --altin: #FFC83D;
+  /* CEFR seviye skalası: A1 açık lacivert → B2 koyu kırmızı (beyaz küçük metinle ≥ 4.5:1) */
+  --sv-a1: color-mix(in srgb, var(--lacivert) 72%, #fff);
+  --sv-a2: var(--lacivert);
+  --sv-b1: color-mix(in srgb, var(--lacivert) 42%, var(--marka));
+  --sv-b2: var(--marka-koyu);
   /* Anlam: kırmızı hem marka hem "yanlış" → yanlış her zaman ✗ ikonu + sarsılma ile */
   --dogru: #13805A;
   --yanlis: #C8102E;

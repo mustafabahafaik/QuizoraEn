@@ -5,21 +5,24 @@ import HizCizgileri from '../components/HizCizgileri'
 import { DogrulukHalkasi, HaftalikGrafik } from '../components/Grafikler'
 import { IkAlev, IkGeri, IkGrafik } from '../components/Ikon'
 import SesButonu from '../components/SesButonu'
-import { defterSayilari, dersAdi, dersKategorisi, gucluKonular, miniProgram, zorlananKonular, type ProgramEylemi } from '../hooks/analiz'
+import { SEVIYELER, SeviyeRozeti, menuAdresi, seviyeAdAnahtari, seviyeKod, seviyeMi } from '../components/Seviyeler'
+import { defterSayilari, gucluKonular, miniProgram, zorlananKonular, type ProgramEylemi } from '../hooks/analiz'
 import { getMistakes } from '../hooks/defter'
 import { getPerformance, yuzdeYaz, type PerformanceStats } from '../hooks/performans'
 import { useDil } from '../hooks/useDil'
 import { useSes } from '../hooks/useSes'
-import type { Sinav } from '../types'
+import type { Seviye } from '../types'
 
-const K_SINAV = 'quizora.sinav'
+const K_SEVIYE = 'quizoraen.seviye'
 const AZ_VERI = 10
 
-function sinavOku(): Sinav {
+/** Menüde son seçilen seviye: "Yarışa gir" oraya gider. */
+function sonSeviye(): Seviye {
   try {
-    return localStorage.getItem(K_SINAV) === 'lgs' ? 'lgs' : 'yks'
+    const s = localStorage.getItem(K_SEVIYE)
+    return seviyeMi(s) ? s : 'a1'
   } catch {
-    return 'yks'
+    return 'a1'
   }
 }
 
@@ -29,7 +32,8 @@ export default function Performans() {
   useEffect(() => muzikModu('sakin'), [muzikModu])
   const { t, sn } = useDil()
 
-  const [sinav, setSinav] = useState<Sinav>(sinavOku)
+  /** null = tüm seviyeler */
+  const [seviye, setSeviye] = useState<Seviye | null>(null)
   const [gun, setGun] = useState<7 | 30>(7)
   const [veri, setVeri] = useState<PerformanceStats | null>(null)
   const [defterSayi, setDefterSayi] = useState<Record<string, number>>({})
@@ -40,46 +44,37 @@ export default function Performans() {
     let iptal = false
     setHata(false)
     setVeri(null)
-    getPerformance({ exam: sinav, days: gun }).then(
+    getPerformance({ ...(seviye ? { level: seviye } : {}), days: gun }).then(
       v => !iptal && setVeri(v),
       () => !iptal && setHata(true),
     )
     return () => {
       iptal = true
     }
-  }, [sinav, gun, deneme])
+  }, [seviye, gun, deneme])
 
   useEffect(() => {
-    // Defterdeki çözülmemiş sorular: ders ve ders|konu sayıları ("Çalış →" ve program için)
+    // Defterdeki çözülmemiş sorular: seviye ve seviye|konu sayıları ("Çalış →" ve program için)
     getMistakes().then(
       l => setDefterSayi(defterSayilari(l)),
       () => {},
     )
   }, [])
 
-  function sinavDegis(s: Sinav) {
-    setSinav(s)
-    try {
-      localStorage.setItem(K_SINAV, s)
-    } catch {
-      /* yok say */
-    }
-  }
 
   const zor = useMemo(() => (veri ? zorlananKonular(veri) : []), [veri])
   const guclu = useMemo(() => (veri ? gucluKonular(veri) : []), [veri])
   const program = useMemo(() => (veri ? miniProgram(veri, defterSayi) : []), [veri, defterSayi])
-  const dersler = useMemo(() => (veri ? [...veri.bySubject].sort((a, b) => b.accuracy - a.accuracy || b.answered - a.answered) : []), [veri])
+  const seviyeler = useMemo(() => (veri ? [...veri.byLevel].sort((a, b) => a.level.localeCompare(b.level)) : []), [veri])
 
   function eylem(e: ProgramEylemi) {
-    if (e.tur === 'defter') git('/yanlislarim/coz', { state: { ders: e.ders, konu: e.konu } })
-    else git(`/menu?sinav=${e.sinav}&kategori=${e.kategori}`)
+    if (e.tur === 'defter') git('/yanlislarim/coz', { state: { seviye: e.level, konu: e.konu } })
+    else git(menuAdresi(e.level, e.topic))
   }
-  /** Konunun defter soruları varsa konuya, yoksa dersin defter sorularına; hiç yoksa o kategoride yarışa. */
-  function calis(subject: string, topic: string, exam: Sinav) {
-    if ((defterSayi[`${subject}|${topic}`] ?? 0) > 0) git('/yanlislarim/coz', { state: { ders: subject, konu: topic } })
-    else if ((defterSayi[subject] ?? 0) > 0) git('/yanlislarim/coz', { state: { ders: subject } })
-    else git(`/menu?sinav=${exam}&kategori=${dersKategorisi(exam, subject)}`)
+  /** Konunun defter soruları varsa onlara; yoksa o seviye + konuda yarışa (menüde konu seçili gelir). */
+  function calis(level: Seviye, topic: string) {
+    if ((defterSayi[`${level}|${topic}`] ?? 0) > 0) git('/yanlislarim/coz', { state: { seviye: level, konu: topic } })
+    else git(menuAdresi(level, topic))
   }
 
   const azVeri = veri !== null && veri.totals.answered < AZ_VERI
@@ -105,11 +100,13 @@ export default function Performans() {
         </div>
 
         <div className="pr-kontrol">
-          <div className="sinav-sec" role="tablist" aria-label={t('menu.sinav')}>
-            {(['yks', 'lgs'] as const).map(s => (
-              <button key={s} type="button" role="tab" aria-selected={sinav === s} onClick={() => sinavDegis(s)}>
-                <b>{s.toUpperCase()}</b>
-                <span>{t(s === 'yks' ? 'menu.universite' : 'menu.sinif8')}</span>
+          <div className="sinav-sec seviye-sec tumu-var" role="tablist" aria-label={t('acilis.seviyeSec')}>
+            <button type="button" role="tab" aria-selected={seviye === null} onClick={() => setSeviye(null)}>
+              <b>{t('perf.tumSeviyeler')}</b>
+            </button>
+            {SEVIYELER.map(s => (
+              <button key={s} type="button" role="tab" className={`sv-${s}`} aria-selected={seviye === s} aria-label={`${seviyeKod(s)} · ${t(seviyeAdAnahtari(s))}`} onClick={() => setSeviye(s)}>
+                <b>{seviyeKod(s)}</b>
               </button>
             ))}
           </div>
@@ -144,7 +141,7 @@ export default function Performans() {
             <p>
               {t('perf.azVeriAlt', { gun, n: veri.totals.answered, esik: AZ_VERI })}
             </p>
-            <Button onClick={() => git(`/menu?sinav=${sinav}`)}>{t('perf.yarisaGir')}</Button>
+            <Button onClick={() => git(menuAdresi(seviye ?? sonSeviye()))}>{t('perf.yarisaGir')}</Button>
           </div>
         ) : (
           <div className="pr-izgara">
@@ -175,14 +172,16 @@ export default function Performans() {
                 <HaftalikGrafik daily={veri.daily} />
               </section>
 
-              <section className="pr-bolum" aria-label={t('perf.dersler')}>
-                <h2 className="etiket">{t('perf.dersler')}</h2>
+              <section className="pr-bolum" aria-label={t('perf.seviyeler')}>
+                <h2 className="etiket">{t('perf.seviyeler')}</h2>
                 <ul className="pr-dersler">
-                  {dersler.map((d, i) => (
-                    <li key={d.subject} className="pr-ders" style={{ '--i': i } as React.CSSProperties}>
+                  {seviyeler.map((d, i) => (
+                    <li key={d.level} className="pr-ders" style={{ '--i': i } as React.CSSProperties}>
                       <DogrulukHalkasi yuzde={yuzdeYaz(d.accuracy)} />
                       <div className="min-w-0">
-                        <b>{dersAdi(d.subject)}</b>
+                        <b className="pr-seviye">
+                          <SeviyeRozeti level={d.level} /> {t(seviyeAdAnahtari(d.level))}
+                        </b>
                         <small>
                           {t('perf.dersAlt', { n: d.answered, d: d.correct })}
                         </small>
@@ -199,18 +198,18 @@ export default function Performans() {
                 <h2 className="etiket">{t('perf.zorlandigin')}</h2>
                 <ul className="pk-liste">
                   {zor.map(k => {
-                    const defterde = (defterSayi[`${k.subject}|${k.topic}`] ?? defterSayi[k.subject] ?? 0) > 0
+                    const defterde = (defterSayi[`${k.level}|${k.topic}`] ?? 0) > 0
                     return (
-                      <li key={`${k.subject}|${k.topic}`} className="pk-satir">
+                      <li key={`${k.level}|${k.topic}`} className="pk-satir">
                         <div className="min-w-0 flex-1">
-                          <span className="ders-cip">{dersAdi(k.subject)}</span>
-                          <b className="pk-konu">{k.topic}</b>
+                          <SeviyeRozeti level={k.level} />
+                          <b className="pk-konu" lang="en">{k.topic}</b>
                           <small>
                             {t('perf.sorudanDogru', { n: k.answered, d: k.correct })}
                           </small>
                         </div>
                         <span className="pk-yuzde zayif">{t('ortak.yuzde', { y: yuzdeYaz(k.accuracy) })}</span>
-                        <button type="button" className="pk-btn" onClick={() => calis(k.subject, k.topic, k.exam)}>
+                        <button type="button" className="pk-btn" onClick={() => calis(k.level, k.topic)}>
                           {t(defterde ? 'perf.calis' : 'perf.yarisBtn')} <span aria-hidden="true">→</span>
                         </button>
                       </li>
@@ -224,9 +223,9 @@ export default function Performans() {
                   <h2 className="etiket">{t('perf.guclu')}</h2>
                   <ul className="pg-liste">
                     {guclu.map(k => (
-                      <li key={`${k.subject}|${k.topic}`}>
+                      <li key={`${k.level}|${k.topic}`}>
                         <span className="min-w-0">
-                          <b>{k.topic}</b> <small>· {dersAdi(k.subject)}</small>
+                          <b lang="en">{k.topic}</b> <small>· {seviyeKod(k.level)}</small>
                         </span>
                         <span className="pk-yuzde guclu">{t('ortak.yuzde', { y: yuzdeYaz(k.accuracy) })}</span>
                       </li>

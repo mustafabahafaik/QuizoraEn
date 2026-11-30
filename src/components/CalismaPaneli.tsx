@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { dersAdi, getMistakeSummary, practiceAnswer, type MistakeItem, type PracticeResult } from '../hooks/defter'
+import { getMistakeSummary, practiceAnswer, type MistakeItem, type PracticeResult } from '../hooks/defter'
 import { getDailyTasks, ilerleyenler, type DailyTask, type DailyTasks } from '../hooks/gorevler'
 import { hataMesaji } from '../hooks/hata'
 import { useDil } from '../hooks/useDil'
@@ -9,8 +9,7 @@ import type { Secenek } from '../types'
 import Button from './Button'
 import { GorevBandi } from './Gorevler'
 import { IkAmpul, IkCarpi, IkTik } from './Ikon'
-
-const HARFLER: Secenek[] = ['A', 'B', 'C', 'D', 'E']
+import { HARFLER, SeviyeRozeti } from './Seviyeler'
 const azHareket = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 const RENKLER = ['var(--marka)', 'var(--lacivert)', 'var(--dogru)', 'var(--altin)']
 /** Kazanan kutlaması: marka kırmızısı + lacivert + beyaz. */
@@ -229,16 +228,15 @@ export default function CalismaPaneli({ sorular, onKapat, onDeftereDon, onYenide
             <div key={q.questionId} className="soru-sahne soru-gir">
               <div className="soru-kart">
                 <div className="soru-ust">
-                  <span className="ders-cip">{dersAdi(q.subject)}</span>
-                  <span className="sinav-yazi">
-                    {q.topic ? `${q.topic} · ` : ''}
-                    {q.exam === 'lgs' ? 'LGS' : 'YKS'}
+                  <span className="soru-etiket">
+                    <SeviyeRozeti level={q.level} />
+                    <span className="ders-cip">{q.topic}</span>
                   </span>
                 </div>
                 {q.imageUrl && <img src={q.imageUrl} alt="" />}
                 <div className="metin">{q.text}</div>
               </div>
-              <div className={`siklar${harfler.length <= 4 ? ' siklar-4' : ''}`} role="group" aria-label={t('oyun.siklar')}>
+              <div className="siklar siklar-4" role="group" aria-label={t('oyun.siklar')}>
                 {harfler.map((h, k) => {
                   let cls = ''
                   let ikon: 'tik' | 'carpi' | null = null

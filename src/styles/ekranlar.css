@@ -406,10 +406,10 @@
 .lp-dersler::before, .lp-dersler::after { content: ''; flex: 1; max-width: 56px; height: 1px; background: color-mix(in srgb, var(--lacivert) 30%, transparent); }
 .lp-dersler span.gir { animation: lpDers .35s ease-out; }
 /* A1–B2 seviye kartları: açık lacivertten koyu kırmızıya skala. --sv kart rengi, --sv-halka seçili/hover parıltısı */
-.lp-a1 { --sv: color-mix(in srgb, var(--lacivert) 72%, #fff); --sv-halka: var(--marka); }
-.lp-a2 { --sv: var(--lacivert); --sv-halka: var(--marka); }
-.lp-b1 { --sv: color-mix(in srgb, var(--lacivert) 42%, var(--marka)); --sv-halka: var(--lacivert); }
-.lp-b2 { --sv: var(--marka-koyu); --sv-halka: var(--lacivert); }
+.lp-a1 { --sv: var(--sv-a1); --sv-halka: var(--marka); }
+.lp-a2 { --sv: var(--sv-a2); --sv-halka: var(--marka); }
+.lp-b1 { --sv: var(--sv-b1); --sv-halka: var(--lacivert); }
+.lp-b2 { --sv: var(--sv-b2); --sv-halka: var(--lacivert); }
 .lp-seviyeler .lp-s { color: var(--sv); border-color: color-mix(in srgb, var(--sv) 22%, transparent); }
 .lp-seviyeler .lp-s[aria-selected=true] { background: linear-gradient(150deg, var(--sv), color-mix(in srgb, var(--sv) 78%, #000)); color: #fff; }
 .lp-seviyeler .lp-damar .d { stroke: var(--sv); }
@@ -956,3 +956,54 @@
 /* Dar ekranda yalnız avatar (aria-label yazıyı taşır) */
 @media (max-width: 479px) { .lp-menu-kisa { padding: 0 8px; } .lp-menu-kisa span { display: none; } }
 @media (prefers-reduced-motion: reduce) { .geri-daire::before { transition: none; } }
+
+/* ---------- Seviye + konu (PROJE §10): seviye rozeti, seviye sekmeleri, konu kartları ---------- */
+/* Seviye rozeti: logodaki gibi yatık paralelkenar; renk A1 → B2 skalası (tema.css --sv-*) */
+.sv-rozet {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; height: 22px; min-width: 32px; padding: 0 8px;
+  border-radius: 4px; background: var(--sv, var(--lacivert)); color: #fff; transform: skewX(-12deg);
+  font: italic 800 12px/1 var(--font-baslik); letter-spacing: .02em; vertical-align: middle;
+}
+.sv-rozet > span { transform: skewX(12deg); }
+.sv-rozet.buyuk { height: 30px; min-width: 42px; font-size: 16px; }
+.sv-a1 { --sv: var(--sv-a1); } .sv-a2 { --sv: var(--sv-a2); } .sv-b1 { --sv: var(--sv-b1); } .sv-b2 { --sv: var(--sv-b2); }
+/* Soru kartı üstü: "A2 · Past Simple" = rozet + konu çipi */
+.soru-etiket { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.soru-etiket .ders-cip { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.koyu-ekran .soru-etiket .sv-rozet { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .5); }
+
+/* Seviye sekmeleri (A1 · A2 · B1 · B2): seçili lacivert; altta seviye adı */
+.seviye-sec { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.seviye-sec.tumu-var { grid-template-columns: 1.3fr repeat(4, minmax(0, 1fr)); }
+.seviye-sec button { flex-direction: column; gap: 1px; height: 52px; padding: 0 4px; min-width: 0; }
+.seviye-sec b { font: italic 800 19px/1 var(--font-baslik); }
+.seviye-sec.tumu-var button:first-child b { font-style: normal; font-size: 15px; }
+.seviye-sec span { max-width: 100%; font-size: 10.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Seçili olmayan sekmede seviye rengi küçük bir çizgiyle görünür */
+.seviye-sec button[class^="sv-"]:not([aria-selected=true]) b { color: var(--sv); }
+@media (max-width: 419px) { .seviye-sec span { display: none; } .seviye-sec button { height: 46px; } }
+
+/* Konu kartları: ilk kart Karışık (geniş), konu adı İngilizce ve tam görünür, soru sayısı altta */
+.konu-izgara .kat { min-height: 84px; justify-content: space-between; }
+.kat.konu b { font: 700 17px/1.2 var(--font-baslik); letter-spacing: 0; overflow-wrap: anywhere; }
+.kat.karisik b { font-size: 30px; }
+.kat.karisik .kat-ikon { width: 36px; height: 36px; }
+.kat.karisik .kat-ad, .kat.konu .kat-ad { font-size: 13px; white-space: normal; }
+.kat:disabled { cursor: not-allowed; }
+.kat:disabled:active { transform: none; }
+/* Yakında: < 10 soru, oynanamaz. Sönük + kesikli kenar + "Yakında" hapı (yalnız renkle değil) */
+.kat.yakinda { opacity: .55; border-style: dashed; box-shadow: none; background: var(--yuzey-acik); }
+.kat.yakinda .kat-ad { align-self: flex-start; padding: 2px 8px; border-radius: 99px; background: var(--yuzey); color: var(--notr-koyu); font: 700 11px var(--font-govde); letter-spacing: .06em; text-transform: uppercase; }
+.kat-iskelet { min-height: 84px; border-style: solid; background: linear-gradient(90deg, var(--yuzey) 0%, var(--yuzey-acik) 50%, var(--yuzey) 100%); background-size: 200% 100%; animation: dfIskelet 1.2s linear infinite !important; box-shadow: none; }
+.konu-hata { grid-column: 1 / -1; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .kat-iskelet { animation: none !important; } }
+
+/* Sınıf lobisi (öğrenci görünümü, 30 kişiye kadar): iki sütun kompakt liste, rütbe yazısı gizli */
+.slotlar-sinif { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.slotlar-sinif .slot { height: 52px; padding: 0 10px; gap: 8px; }
+.slotlar-sinif .slot .rutbe { display: none; }
+.slotlar-sinif .slot .ad { font-size: 14px; }
+
+/* Performansım: seviye satırı */
+.pr-seviye { display: inline-flex !important; align-items: center; gap: 8px; }
+.pk-satir .sv-rozet { margin-right: 6px; }

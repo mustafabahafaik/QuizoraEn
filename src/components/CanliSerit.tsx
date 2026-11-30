@@ -12,6 +12,8 @@ interface Props {
   /** 2× modu: pist ışığı hızlanır, liderin halesi alevlenir, halkalarda elektrik titreşimi. */
   hizli?: boolean
   toplamSoru?: number
+  /** Sınıf modu: yalnızca ilk N + kendi sıran gösterilir (sıra numarası gerçek kalır). */
+  ilkN?: number
 }
 
 const TAC = (
@@ -30,14 +32,19 @@ const yeniden = (el: Element | null, cls: string) => { if (!el) return; el.class
  * Sıra değişince öne geçen yay çizerek atlar (konum yalnızca transform ile değişir), ▲/▼ 1 sn görünür,
  * puan değişince halka yeşil/kırmızı parlar ve "+puan" / "−25" uçar.
  */
-export default function CanliSerit({ oyuncular, benId, koyu = false, hizli = false, toplamSoru = 10 }: Props) {
+export default function CanliSerit({ oyuncular, benId, koyu = false, hizli = false, toplamSoru = 10, ilkN }: Props) {
   const { t } = useDil()
   const kok = useRef<HTMLDivElement>(null)
   const [genislik, setGenislik] = useState(0)
   // İlk ölçüm yapılana kadar konum geçişi kapalı: açılışta avatarlar üst üste başlayıp kaymasın
   const [hazir, setHazir] = useState(false)
-  const once = useRef(new Map<string, { rank: number; score: number }>())
-  const sirali = useMemo(() => rankPlayers(oyuncular), [oyuncular])
+  const once = useRef(new Map<string, { rank: number; score: number; yer: number }>())
+  const sirali = useMemo(() => {
+    const hepsi = rankPlayers(oyuncular)
+    return ilkN ? hepsi.filter(p => p.rank <= ilkN || p.userId === benId) : hepsi
+  }, [oyuncular, ilkN, benId])
+  // Ekrandaki yer (0…n-1): ilk N modunda sıra numarasından farklı olabilir (ör. 14. sıradaki "sen" 6. yerde)
+  const yer = useMemo(() => new Map(sirali.map((p, i) => [p.userId, i])), [sirali])
   const n = sirali.length
   const avatarBoy = n >= 5 ? 40 : 48
   const halkaBoy = avatarBoy + 12
@@ -73,7 +80,7 @@ export default function CanliSerit({ oyuncular, benId, koyu = false, hizli = fal
           yeniden(o.querySelector('.cs-zip'), yukari ? 'atla' : 'egil')
           if (yukari) { // öne geçenin arkasında kısa kıvılcım izi
             const iz = document.createElement('span'); iz.className = 'cs-izi'
-            const x0 = 8 + slot * (p.rank - 1) + slot / 2, x1 = 8 + slot * (eski.rank - 1) + slot / 2
+            const x0 = 8 + slot * (yer.get(p.userId) ?? 0) + slot / 2, x1 = 8 + slot * eski.yer + slot / 2
             iz.style.cssText = `left:${x0}px;width:${x1 - x0}px;top:${18 + halkaBoy / 2}px`
             el.appendChild(iz); window.setTimeout(() => iz.remove(), 700)
           }
@@ -90,8 +97,8 @@ export default function CanliSerit({ oyuncular, benId, koyu = false, hizli = fal
         }
       }
     })
-    once.current = new Map(sirali.map(p => [p.userId, { rank: p.rank, score: p.score }]))
-  }, [sirali, slot, halkaBoy])
+    once.current = new Map(sirali.map(p => [p.userId, { rank: p.rank, score: p.score, yer: yer.get(p.userId) ?? 0 }]))
+  }, [sirali, yer, slot, halkaBoy])
 
   const merkez = (i: number) => 8 + slot * i + slot / 2
   const pistY = 18 + halkaBoy / 2 // .cs-zip padding-top + halka yarıçapı
@@ -112,7 +119,7 @@ export default function CanliSerit({ oyuncular, benId, koyu = false, hizli = fal
           return (
             <li key={p.userId} data-id={p.userId}
               className={`cs-oyuncu${ben ? ' ben' : ''}${p.rank === 1 ? ' lider' : ''}${p.finished ? ' bitti' : ''}`}
-              style={{ transform: `translateX(${8 + slot * (p.rank - 1)}px)` }}>
+              style={{ transform: `translateX(${8 + slot * (yer.get(p.userId) ?? 0)}px)` }}>
               <div className="cs-zip">
                 <div className="cs-av-kap">
                   <span className="cs-hale" />
