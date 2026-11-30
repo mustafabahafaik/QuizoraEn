@@ -1,0 +1,7 @@
+seviye,topic,soru_metni,secenek_a,secenek_b,secenek_c,secenek_d,dogru_sik,gorsel_dosya,aciklama,cozum_aciklamasi
+a1,Present Simple,[ÖRNEK] She ___ to school every day.,go,goes,going,gone,B,,3. tekil şahıs -s eki,He / She / It ile Present Simple'da fiile -s ya da -es eklenir: she goes.
+a1,There is / There are,[ÖRNEK] ___ two apples on the table.,There is,There are,It is,They are,B,,Çoğul isim → there are,İki elma (çoğul) olduğu için 'There are' kullanılır. Tekil olsaydı 'There is' olurdu.
+a1,Vocabulary: Food,[ÖRNEK] What is this?,an apple,a banana,a carrot,an egg,A,ornek-gorsel.png,Görselli soru örneği,Görseldeki meyve elmadır: an apple. Sesli harfle başlayan kelimeden önce 'an' gelir.
+a2,Past Simple,[ÖRNEK] We ___ a great film last night.,see,seen,saw,seeing,C,,see düzensiz fiil: see → saw → seen,'last night' geçmiş zaman bildirir; see fiilinin Past Simple hâli 'saw' olur.
+b1,Present Perfect,[ÖRNEK] I ___ in this city since 2020.,live,lived,am living,have lived,D,,since + başlangıç → Present Perfect,Geçmişte başlayıp hâlâ süren durum için since ile Present Perfect kullanılır: I have lived.
+b2,Third Conditional,"[ÖRNEK] If I had known about the party, I ___ you.",would tell,would have told,will tell,had told,B,,If + had V3 → would have V3,"Geçmişteki gerçekleşmemiş durum: If + past perfect, would have + V3 → would have told."
