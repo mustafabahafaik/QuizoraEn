@@ -16,7 +16,7 @@ interface Props {
 
 const TAC = (
   <svg viewBox="0 0 50 34" aria-hidden="true">
-    <path d="M4 30 L2 8 L15 18 L25 2 L35 18 L48 8 L46 30 Z" fill="#F15A24" stroke="#2B0E17" strokeWidth="2.5" strokeLinejoin="round" />
+    <path d="M4 30 L2 8 L15 18 L25 2 L35 18 L48 8 L46 30 Z" style={{ fill: 'var(--altin)', stroke: 'var(--metin)' }} strokeWidth="2.5" strokeLinejoin="round" />
   </svg>
 )
 const TIK = <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>

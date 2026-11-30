@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useDil } from '../hooks/useDil'
 
-/** "Rakip aranıyor" radarı: dönen tarama çizgisi + dışa yayılan turuncu halkalar, ortada oyuncu. */
+/** "Rakip aranıyor" radarı: dönen tarama çizgisi + dışa yayılan kırmızı halkalar, ortada oyuncu. */
 export function Radar({ children }: { children?: ReactNode }) {
   return (
     <div className="radar" aria-hidden="true">
@@ -31,9 +31,9 @@ export function BaslamaHalkasi({ kalanMs, toplamMs, flas }: { kalanMs: number; t
       <svg viewBox="0 0 220 220" aria-hidden="true">
         <defs>
           <linearGradient id="bsGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#FFB15C" />
-            <stop offset=".55" stopColor="#F15A24" />
-            <stop offset="1" stopColor="#E0262B" />
+            <stop offset="0" style={{ stopColor: 'var(--lacivert)' }} />
+            <stop offset=".55" style={{ stopColor: 'var(--marka)' }} />
+            <stop offset="1" style={{ stopColor: 'var(--marka-koyu)' }} />
           </linearGradient>
         </defs>
         <circle className="bs-iz" cx="110" cy="110" r={R} />

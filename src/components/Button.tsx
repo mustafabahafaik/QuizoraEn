@@ -4,7 +4,7 @@ import { SES } from '../hooks/useSes'
 type Tur = 'ana' | 'iki' | 'uc'
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** ana: turuncu zemin + ink yazı · iki: bordo zemin + krem yazı · uc: ince bordo kenarlı */
+  /** ana: marka kırmızısı + beyaz yazı · iki: lacivert + beyaz yazı · uc: ince lacivert kenarlı */
   tur?: Tur
   /** Tam genişlik (varsayılan). */
   blok?: boolean

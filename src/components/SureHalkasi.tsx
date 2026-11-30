@@ -4,7 +4,7 @@ import { useDil } from '../hooks/useDil'
 interface Props {
   kalanMs: number
   toplamMs?: number
-  /** 2× hız modu: halka turuncu-kırmızı gradyana döner, üzerinde kıvılcım dolaşır. */
+  /** 2× hız modu: halka ateş (kırmızı-turuncu) gradyanına döner, üzerinde kıvılcım dolaşır. */
   hizli?: boolean
   boyut?: number
 }
@@ -24,9 +24,9 @@ export default function SureHalkasi({ kalanMs, toplamMs = 120000, hizli = false,
       <svg viewBox="0 0 62 62" aria-hidden="true">
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#FFB15C" />
-            <stop offset=".5" stopColor="#F15A24" />
-            <stop offset="1" stopColor="#E0262B" />
+            <stop offset="0" style={{ stopColor: 'var(--kivilcim)' }} />
+            <stop offset=".5" style={{ stopColor: 'var(--ates)' }} />
+            <stop offset="1" style={{ stopColor: 'var(--kor)' }} />
           </linearGradient>
         </defs>
         <circle className="sh-iz" cx="31" cy="31" r={R} />

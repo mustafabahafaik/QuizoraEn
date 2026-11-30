@@ -327,7 +327,7 @@ export default function Lobi() {
 
             <div className="davet-kart kart">
               <div className="qr qr-kucuk">
-                <QRCodeSVG value={katilmaLinki} size={64} level="M" bgColor="#FFFFFF" fgColor="#2B0E17" />
+                <QRCodeSVG value={katilmaLinki} size={64} level="M" bgColor="#FFFFFF" fgColor="#161A45" />
               </div>
               <div className="davet-metin">
                 <span className="etiket">{t('lobi.arkadasCagir')}</span>
@@ -354,7 +354,7 @@ export default function Lobi() {
 
             <div className="qr-kart kart">
               <div className="qr">
-                <QRCodeSVG value={katilmaLinki} size={102} level="M" bgColor="#FFFFFF" fgColor="#2B0E17" />
+                <QRCodeSVG value={katilmaLinki} size={102} level="M" bgColor="#FFFFFF" fgColor="#161A45" />
               </div>
               <div className="qr-metin">
                 <b>
@@ -406,8 +406,8 @@ export default function Lobi() {
 
       {geriSayimGoster && (
         <div className="geri-sayim" role="status" aria-live="assertive">
-          <DevreHatlari kose="sag-kenar" ust="orta" boyut={240} koyu zemin="#702B3A" hiz={1.6} />
-          <DevreHatlari kose="sol-alt" boyut={220} koyu zemin="#702B3A" hiz={1.6} />
+          <DevreHatlari kose="sag-kenar" ust="orta" boyut={240} koyu zemin="var(--lacivert)" hiz={1.6} />
+          <DevreHatlari kose="sol-alt" boyut={220} koyu zemin="var(--lacivert)" hiz={1.6} />
           <span className="etiket gs-ust">{t('lobi.hazirOl')}</span>
           <span key={geriSayimSayi} className="sayi">
             {geriSayimSayi}

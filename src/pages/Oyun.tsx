@@ -219,8 +219,8 @@ export default function Oyun() {
   return (
     <main className={`sayfa oy-sayfa${hizli ? ' koyu-ekran' : ''}`}>
       <BaglantiBandi />
-      <DevreHatlari kose="sol-alt" boyut={180} soluk={!hizli} koyu={hizli} hiz={hizli ? 2.5 : 1} zemin={hizli ? '#1E0910' : undefined} />
-      <DevreHatlari kose="sag-alt" boyut={180} soluk={!hizli} koyu={hizli} hiz={hizli ? 2.5 : 1} zemin={hizli ? '#1E0910' : undefined} />
+      <DevreHatlari kose="sol-alt" boyut={180} soluk={!hizli} koyu={hizli} hiz={hizli ? 2.5 : 1} zemin={hizli ? 'var(--gece)' : undefined} />
+      <DevreHatlari kose="sag-alt" boyut={180} soluk={!hizli} koyu={hizli} hiz={hizli ? 2.5 : 1} zemin={hizli ? 'var(--gece)' : undefined} />
       {hizli && <Alevler son10={sayac.kalanMs <= 10000} />}
       <div className="icerik oyun-ust" ref={ekran}>
         <CanliSerit oyuncular={snapshot.players} benId={userId ?? ''} koyu={hizli} hizli={hizli} toplamSoru={toplam} />
@@ -254,7 +254,7 @@ export default function Oyun() {
         {bitirdim ? (
           <div className="bekleme kart">
             <h2>
-              {t('oyun.bitirdin')}<em className="text-[color:var(--orange)] not-italic">!</em>
+              {t('oyun.bitirdin')}<em className="text-[color:var(--marka)] not-italic">!</em>
             </h2>
             <p>
               {oyun.speedupBy === userId

@@ -161,7 +161,7 @@ export default function Sonuc() {
       <BaglantiBandi />
       <div className="icerik">
         <section className="kazanan">
-          <DevreHatlari kose="sag-ust" boyut={200} koyu zemin="#702B3A" />
+          <DevreHatlari kose="sag-ust" boyut={200} koyu zemin="var(--marka-koyu)" />
           <UstBar sag={<span className="etiket">{t('sonuc.etiket', { sinav: sinavEtiketi(oyun.kategori) })}</span>} />
           {kazanan && (
             <div className="sat">

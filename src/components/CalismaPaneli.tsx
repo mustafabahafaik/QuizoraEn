@@ -12,7 +12,7 @@ import { IkAmpul, IkCarpi, IkTik } from './Ikon'
 
 const HARFLER: Secenek[] = ['A', 'B', 'C', 'D', 'E']
 const azHareket = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
-const RENKLER = ['#F15A24', '#702B3A', '#13805A', '#FFB15C']
+const RENKLER = ['var(--marka)', 'var(--lacivert)', 'var(--dogru)', 'var(--altin)']
 
 /** Küçük konfeti (hepsi doğruysa). Azaltılmış harekette hiç çizilmez. */
 export function Konfeti() {
