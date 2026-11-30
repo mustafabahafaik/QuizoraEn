@@ -12,6 +12,7 @@ import KademeRozet from '../components/KademeRozet'
 import SesButonu from '../components/SesButonu'
 import { sinavEtiketi } from '../components/Kategoriler'
 import { hataMesaji } from '../hooks/hata'
+import { useDil } from '../hooks/useDil'
 import { useCountdown } from '../hooks/useCountdown'
 import { useGame } from '../hooks/useGame'
 import { useSes } from '../hooks/useSes'
@@ -67,6 +68,7 @@ export default function Lobi() {
   const [kopyalandi, setKopyalandi] = useState(false)
   const [hata, setHata] = useState<string | null>(null)
   const [basliyor, setBasliyor] = useState(false)
+  const { t } = useDil()
 
   const oyun = snapshot?.game
   const ses = useSes()
@@ -183,18 +185,18 @@ export default function Lobi() {
     const ok = await panoyaYaz(katilmaLinki)
     if (ok) efekt('kopya')
     if (!ok && navigator.share) {
-      navigator.share({ title: 'Quizora', text: `Lobi kodu: ${oyun?.code}`, url: katilmaLinki }).catch(() => {})
+      navigator.share({ title: 'Quizora', text: t('lobi.paylasKod', { kod: oyun?.code ?? '' }), url: katilmaLinki }).catch(() => {})
       return
     }
     setKopyalandi(ok)
-    if (!ok) setHata(`Kopyalanamadı. Kodu elle paylaş: ${oyun?.code}`)
+    if (!ok) setHata(t('lobi.kopyalanamadi', { kod: oyun?.code ?? '' }))
     window.setTimeout(() => setKopyalandi(false), 1500)
   }
 
   /** Davet: telefonda paylaşım sayfası, yoksa bağlantıyı kopyala. */
   function davetEt() {
     if (navigator.share) {
-      navigator.share({ title: 'Quizora', text: `Benimle yarış! Lobi kodu: ${oyun?.code}`, url: katilmaLinki }).catch(() => {})
+      navigator.share({ title: 'Quizora', text: t('lobi.paylasDavet', { kod: oyun?.code ?? '' }), url: katilmaLinki }).catch(() => {})
       return
     }
     kopyala()
@@ -213,8 +215,8 @@ export default function Lobi() {
   }
 
   if (loading) return <Yukleniyor />
-  if (error || !snapshot || !oyun) return <HataEkrani mesaj={error ?? 'Lobi bulunamadı.'} />
-  if (!me) return <HataEkrani mesaj="Bu lobide değilsin. Kodla katılmayı dene." />
+  if (error || !snapshot || !oyun) return <HataEkrani mesaj={error ?? t('lobi.bulunamadi')} />
+  if (!me) return <HataEkrani mesaj={t('lobi.lobideDegilsin')} />
 
   const host = oyun.hostId === userId
   const oyuncular = snapshot.players
@@ -229,7 +231,7 @@ export default function Lobi() {
   const slotlar = (
     <>
       <div className="slot-baslik">
-        <span className="etiket">Oyuncular</span>
+        <span className="etiket">{t('lobi.oyuncular')}</span>
         <span className="etiket">
           {oyuncular.length}/{LOBI_SINIRI}
         </span>
@@ -240,7 +242,7 @@ export default function Lobi() {
             <Avatar avatarKey={p.avatarKey} photoUrl={p.photoUrl} ad={p.displayName} boyut={38} ben={p.userId === userId} />
             <span className="ad">
               {p.displayName}
-              {p.userId === userId ? ' (sen)' : ''}
+              {p.userId === userId ? t('lobi.senEki') : ''}
             </span>
             <span className="rutbe">
               <KademeRozet rankKey={p.rankKey} label={p.rankLabel} boyut={18} />
@@ -248,7 +250,7 @@ export default function Lobi() {
             </span>
             {!acik && p.userId === oyun.hostId && (
               <Cip dolu kucuk>
-                HOST
+                {t('lobi.host')}
               </Cip>
             )}
           </div>
@@ -256,7 +258,7 @@ export default function Lobi() {
         {Array.from({ length: Math.max(0, LOBI_SINIRI - oyuncular.length) }, (_, i) => (
           <div key={`bos-${i}`} className="slot bos">
             <span className="yer" />
-            {acik ? 'Rakip aranıyor…' : 'Bekleniyor…'}
+            {t(acik ? 'lobi.rakipAraniyor' : 'lobi.bekleniyor')}
           </div>
         ))}
       </div>
@@ -270,12 +272,12 @@ export default function Lobi() {
       <DevreHatlari kose="sol-kenar" ust={476} boyut={220} />
       <div className="icerik">
         <header className="ust-bar">
-          <button type="button" className="geri-btn" aria-label="Ana menüye dön" onClick={geri}>
+          <button type="button" className="geri-btn" aria-label={t('ortak.anaMenuyeDon')} onClick={geri}>
             <IkGeri />
           </button>
           <div className="ust-sag">
             <Cip ikon={acik ? <IkSimsek boyut={14} /> : undefined}>
-              {sinavEtiketi(oyun.kategori)} · {oyun.totalQuestions} soru
+              {sinavEtiketi(oyun.kategori)} · {t('lobi.soruSayisi', { n: oyun.totalQuestions })}
             </Cip>
             <SesButonu />
           </div>
@@ -289,9 +291,9 @@ export default function Lobi() {
                   <Radar>
                     <Avatar avatarKey={me.avatarKey} photoUrl={me.photoUrl} ad={me.displayName} boyut={56} ben />
                   </Radar>
-                  <h1 className="hk-baslik">Rakip aranıyor…</h1>
+                  <h1 className="hk-baslik">{t('lobi.rakipAraniyor')}</h1>
                   <p className="hk-alt">
-                    <span className="hk-sure">{sureYaz(aramaMs)}</span> · Biri gelince yarış kendiliğinden başlar.
+                    <span className="hk-sure">{sureYaz(aramaMs)}</span> · {t('lobi.biriGelince')}
                   </p>
                 </>
               ) : (
@@ -299,20 +301,20 @@ export default function Lobi() {
                   <BaslamaHalkasi kalanMs={kalanMs ?? 0} toplamMs={HALKA_TOPLAM} flas={flas} />
                   {takildi ? (
                     <>
-                      <h1 className="hk-baslik">Yarış başlatılıyor…</h1>
+                      <h1 className="hk-baslik">{t('lobi.baslatiliyor')}</h1>
                       <p className="hk-alt">
                         <button type="button" className="underline" onClick={() => setYeniden(n => n + 1)}>
-                          Tekrar dene
+                          {t('ortak.tekrarDene')}
                         </button>
                       </p>
                     </>
                   ) : (
                     <>
                       <h1 className="hk-baslik">
-                        Yarış <em>{Math.max(0, Math.ceil((kalanMs ?? 0) / 1000))}</em> saniye sonra başlıyor
+                        {t('lobi.saniyeSonra1')} <em>{Math.max(0, Math.ceil((kalanMs ?? 0) / 1000))}</em> {t('lobi.saniyeSonra2', { n: Math.max(0, Math.ceil((kalanMs ?? 0) / 1000)) })}
                       </h1>
                       <p className="hk-alt">
-                        {oyuncular.length} oyuncu hazır{oyuncular.length < LOBI_SINIRI ? ' · 5 kişi olunca hemen başlar' : ''}
+                        {t('lobi.oyuncuHazir', { n: oyuncular.length })}{oyuncular.length < LOBI_SINIRI ? t('lobi.besKisi') : ''}
                       </p>
                     </>
                   )}
@@ -327,12 +329,12 @@ export default function Lobi() {
                 <QRCodeSVG value={katilmaLinki} size={64} level="M" bgColor="#FFFFFF" fgColor="#2B0E17" />
               </div>
               <div className="davet-metin">
-                <span className="etiket">Arkadaşını da çağır</span>
+                <span className="etiket">{t('lobi.arkadasCagir')}</span>
                 <b>{oyun.code}</b>
               </div>
               <button type="button" className={`kopya${kopyalandi ? ' tamam' : ''}`} onClick={kopyala}>
                 {kopyalandi ? <IkTik /> : <IkKopya />}
-                {kopyalandi ? 'Kopyalandı' : 'Kopyala'}
+                {t(kopyalandi ? 'lobi.kopyalandi' : 'lobi.kopyala')}
               </button>
             </div>
           </>
@@ -340,12 +342,12 @@ export default function Lobi() {
           <>
             <div className="kod-blok">
               <div>
-                <span className="etiket">Lobi kodu</span>
+                <span className="etiket">{t('lobi.lobiKodu')}</span>
                 <div className="kod-buyuk">{oyun.code}</div>
               </div>
               <button type="button" className={`kopya${kopyalandi ? ' tamam' : ''}`} onClick={kopyala}>
                 {kopyalandi ? <IkTik /> : <IkKopya />}
-                {kopyalandi ? 'Kopyalandı' : 'Kopyala'}
+                {t(kopyalandi ? 'lobi.kopyalandi' : 'lobi.kopyala')}
               </button>
             </div>
 
@@ -355,11 +357,11 @@ export default function Lobi() {
               </div>
               <div className="qr-metin">
                 <b>
-                  Okut,
+                  {t('lobi.okut1')}
                   <br />
-                  katıl.
+                  {t('lobi.okut2')}
                 </b>
-                <p>Arkadaşın kamerayla okutsun ya da menüde kodu girsin.</p>
+                <p>{t('lobi.okutAciklama')}</p>
               </div>
             </div>
 
@@ -374,29 +376,29 @@ export default function Lobi() {
         {acik ? (
           ariyor && aramaMs >= UZUN_BEKLEME ? (
             <div className="hk-uzun" role="status">
-              <p>Biraz uzun sürdü. Arkadaşını davet et ya da kendi lobini kur.</p>
+              <p>{t('lobi.uzunSurdu')}</p>
               <div className="hk-uzun-btn">
-                <Button onClick={davetEt}>Arkadaşını davet et</Button>
+                <Button onClick={davetEt}>{t('lobi.davetEt')}</Button>
                 <Button tur="uc" onClick={kendiLobin} disabled={kuruluyor}>
-                  {kuruluyor ? 'Kuruluyor…' : 'Kendi lobini kur'}
+                  {t(kuruluyor ? 'lobi.kuruluyor' : 'lobi.kendiLobin')}
                 </Button>
               </div>
             </div>
           ) : (
             <p className="bekle-not" style={{ fontSize: 14 }}>
-              {ariyor ? 'Aynı alanda yarışacak biri aranıyor.' : 'Lobi hazır. Yarış kendiliğinden başlayacak.'}
+              {t(ariyor ? 'lobi.ayniAlanda' : 'lobi.hazir')}
             </p>
           )
         ) : host ? (
           <>
             <Button onClick={baslat} disabled={!yeterli || basliyor || oyun.status !== 'lobby'}>
-              {basliyor || oyun.status !== 'lobby' ? 'Başlıyor…' : 'Yarışmayı başlat'}
+              {t(basliyor || oyun.status !== 'lobby' ? 'lobi.basliyor' : 'lobi.baslat')}
             </Button>
-            <p className="bekle-not">{yeterli ? `${oyuncular.length} oyuncu hazır. İstersen daha fazlasını bekle.` : 'Başlamak için en az 2 oyuncu gerekli.'}</p>
+            <p className="bekle-not">{yeterli ? t('lobi.dahaFazlaBekle', { n: oyuncular.length }) : t('lobi.enAz2')}</p>
           </>
         ) : (
           <p className="bekle-not" style={{ fontSize: 15 }}>
-            Lobiyi kuran yarışı başlatacak. Hazır ol!
+            {t('lobi.hostBaslatacak')}
           </p>
         )}
       </div>
@@ -405,7 +407,7 @@ export default function Lobi() {
         <div className="geri-sayim" role="status" aria-live="assertive">
           <DevreHatlari kose="sag-kenar" ust="orta" boyut={240} koyu zemin="#702B3A" hiz={1.6} />
           <DevreHatlari kose="sol-alt" boyut={220} koyu zemin="#702B3A" hiz={1.6} />
-          <span className="etiket gs-ust">Hazır ol</span>
+          <span className="etiket gs-ust">{t('lobi.hazirOl')}</span>
           <span key={geriSayimSayi} className="sayi">
             {geriSayimSayi}
           </span>
