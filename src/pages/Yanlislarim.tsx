@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Button from '../components/Button'
 import CalismaPaneli, { DefterTemiz } from '../components/CalismaPaneli'
-import DevreHatlari from '../components/DevreHatlari'
+import HizCizgileri from '../components/HizCizgileri'
 import { IkCarpi, IkDefter, IkGeri } from '../components/Ikon'
 import SesButonu from '../components/SesButonu'
+import { SEVIYELER, SeviyeRozeti, seviyeAdAnahtari, seviyeKod, seviyeMi } from '../components/Seviyeler'
 import {
-  dersAdi,
   getMistakeSummary,
   getMistakes,
   neZaman,
@@ -15,19 +15,21 @@ import {
   type MistakeItem,
   type MistakeSummary,
 } from '../hooks/defter'
+import { useDil } from '../hooks/useDil'
 import { useSes } from '../hooks/useSes'
 import { useWeb } from '../hooks/useWeb'
-import type { Sinav } from '../types'
+import type { Seviye } from '../types'
 
-const K_SINAV = 'quizora.sinav'
+const K_SEVIYE = 'quizoraen.seviye'
 const GERI_AL_MS = 4000
 const KAYDIR_ESIK = 90
 
-function sinavOku(): Sinav {
+function seviyeOku(): Seviye {
   try {
-    return localStorage.getItem(K_SINAV) === 'lgs' ? 'lgs' : 'yks'
+    const s = localStorage.getItem(K_SEVIYE)
+    return seviyeMi(s) ? s : 'a1'
   } catch {
-    return 'yks'
+    return 'a1'
   }
 }
 
@@ -36,12 +38,13 @@ function DefterSatir({ m, aktif, onAc, onCikar }: { m: MistakeItem; aktif: boole
   const [dx, setDx] = useState(0)
   const bas = useRef<{ x: number; y: number; yatay: boolean | null } | null>(null)
   const kaydi = useRef(false)
+  const { t } = useDil()
 
   return (
     <li className={`df-satir-kap${dx < 0 ? ' kayiyor' : ''}`}>
       <div className={`df-arka${dx <= -KAYDIR_ESIK ? ' hazir' : ''}`} aria-hidden="true">
         <IkCarpi boyut={18} />
-        Defterden çıkar
+        {t('defter.cikar')}
       </div>
       <button
         type="button"
@@ -80,16 +83,18 @@ function DefterSatir({ m, aktif, onAc, onCikar }: { m: MistakeItem; aktif: boole
         }}
       >
         <span className="df-satir-ust">
-          <span className="ders-cip">{dersAdi(m.subject)}</span>
-          <span className={`df-cevap ${m.lastAnswer ? 'y' : 'b'}`}>{m.lastAnswer ? `Senin: ${m.lastAnswer}` : 'Boş'}</span>
+          <span className="soru-etiket">
+            <SeviyeRozeti level={m.level} />
+            <span className="ders-cip" lang="en">{m.topic}</span>
+          </span>
+          <span className={`df-cevap ${m.lastAnswer ? 'y' : 'b'}`}>{m.lastAnswer ? t('defter.senin', { sik: m.lastAnswer }) : t('defter.bos')}</span>
         </span>
         <span className="df-metin">{m.text}</span>
         <small className="df-alt">
-          {m.topic ? `${m.topic} · ` : ''}
-          {m.wrongCount} kez yanlış · {neZaman(m.lastWrongAt)}
+          {t('defter.kezYanlis', { n: m.wrongCount })} · {neZaman(m.lastWrongAt)}
         </small>
       </button>
-      <button type="button" className="df-sil" aria-label="Defterden çıkar" onClick={onCikar}>
+      <button type="button" className="df-sil" aria-label={t('defter.cikar')} onClick={onCikar}>
         <IkCarpi boyut={16} />
       </button>
     </li>
@@ -101,18 +106,19 @@ export default function Yanlislarim() {
   const web = useWeb()
   const { muzikModu } = useSes()
   useEffect(() => muzikModu('sakin'), [muzikModu])
+  const { t } = useDil()
 
   const [ozet, setOzet] = useState<MistakeSummary | null>(null)
   const [liste, setListe] = useState<MistakeItem[] | null>(null)
   const [hata, setHata] = useState(false)
   const [yenile, setYenile] = useState(0)
-  const [sinav, setSinav] = useState<Sinav>(sinavOku)
-  const [ders, setDers] = useState<string | null>(null)
+  const [seviye, setSeviye] = useState<Seviye>(seviyeOku)
+  const [konu, setKonu] = useState<string | null>(null)
   const [oturum, setOturum] = useState<{ sorular: MistakeItem[]; tur: number } | null>(null)
   const [gizli, setGizli] = useState<Set<string>>(() => new Set())
   const [tost, setTost] = useState<MistakeItem | null>(null)
   const bekleyen = useRef<{ id: string; t: number } | null>(null)
-  const sinavAyarli = useRef(false)
+  const seviyeAyarli = useRef(false)
 
   // Veri (ilk yükleme iskelet; yenilemede eski liste kalır, titreme olmaz)
   useEffect(() => {
@@ -131,13 +137,14 @@ export default function Yanlislarim() {
     }
   }, [yenile])
 
-  // Seçili sınavda hiç soru yoksa ama diğerinde varsa ilk açılışta oraya geç
+  // Seçili seviyede hiç soru yoksa ama başka seviyede varsa ilk açılışta oraya geç
   useEffect(() => {
-    if (!liste || sinavAyarli.current) return
-    sinavAyarli.current = true
-    const diger: Sinav = sinav === 'yks' ? 'lgs' : 'yks'
-    if (!liste.some(m => m.exam === sinav) && liste.some(m => m.exam === diger)) setSinav(diger)
-  }, [liste, sinav])
+    if (!liste || seviyeAyarli.current) return
+    seviyeAyarli.current = true
+    if (liste.some(m => m.level === seviye)) return
+    const dolu = SEVIYELER.find(s => liste.some(m => m.level === s))
+    if (dolu) setSeviye(dolu)
+  }, [liste, seviye])
 
   // Kaydırıp çıkarılan: 4 sn içinde "Geri al" yoksa kalıcı sil. Sayfadan çıkılırsa hemen sil.
   function bekleyeniBitir() {
@@ -176,27 +183,28 @@ export default function Yanlislarim() {
   }
 
   const gorunur = useMemo(() => (liste ?? []).filter(m => !gizli.has(m.questionId)), [liste, gizli])
-  const sinavSayi = useMemo(
-    () => ({ yks: gorunur.filter(m => m.exam === 'yks').length, lgs: gorunur.filter(m => m.exam === 'lgs').length }),
-    [gorunur],
-  )
-  const dersler = useMemo(() => {
+  const seviyeSayi = useMemo(() => {
+    const s: Record<Seviye, number> = { a1: 0, a2: 0, b1: 0, b2: 0 }
+    for (const m of gorunur) s[m.level]++
+    return s
+  }, [gorunur])
+  const konular = useMemo(() => {
     const s = new Map<string, number>()
-    for (const m of gorunur) if (m.exam === sinav) s.set(m.subject, (s.get(m.subject) ?? 0) + 1)
-    return [...s.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'tr'))
-  }, [gorunur, sinav])
-  const filtreli = useMemo(() => gorunur.filter(m => m.exam === sinav && (!ders || m.subject === ders)), [gorunur, sinav, ders])
+    for (const m of gorunur) if (m.level === seviye) s.set(m.topic, (s.get(m.topic) ?? 0) + 1)
+    return [...s.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'en'))
+  }, [gorunur, seviye])
+  const filtreli = useMemo(() => gorunur.filter(m => m.level === seviye && (!konu || m.topic === konu)), [gorunur, seviye, konu])
 
-  // Seçili ders boşaldıysa "Tümü"ne dön
+  // Seçili konu boşaldıysa "Tümü"ne dön
   useEffect(() => {
-    if (ders && !dersler.some(([d]) => d === ders)) setDers(null)
-  }, [ders, dersler])
+    if (konu && !konular.some(([k]) => k === konu)) setKonu(null)
+  }, [konu, konular])
 
-  function sinavDegis(s: Sinav) {
-    setSinav(s)
-    setDers(null)
+  function seviyeDegis(s: Seviye) {
+    setSeviye(s)
+    setKonu(null)
     try {
-      localStorage.setItem(K_SINAV, s)
+      localStorage.setItem(K_SEVIYE, s)
     } catch {
       /* yok say */
     }
@@ -215,10 +223,10 @@ export default function Yanlislarim() {
 
   return (
     <main className="sayfa df-sayfa">
-      <DevreHatlari kose="sag-kenar" ust={260} boyut={200} soluk />
+      <HizCizgileri kose="sag-kenar" ust={260} boyut={200} soluk />
       <div className="icerik">
         <header className="ust-bar">
-          <button type="button" className="geri-btn" aria-label="Ana menüye dön" onClick={() => git('/menu')}>
+          <button type="button" className="geri-btn" aria-label={t('ortak.anaMenuyeDon')} onClick={() => git('/menu')}>
             <IkGeri />
           </button>
           <div className="ust-sag">
@@ -229,57 +237,57 @@ export default function Yanlislarim() {
         <div className="df-sol">
           <div className="px-5">
             <h1 className="baslik">
-              Yanlışlarım<em>.</em>
+              {t('defter.baslik')}<em>.</em>
             </h1>
             <p className="alt-metin df-ozet">
               {liste === null
                 ? ' '
                 : bos
                   ? cozulen
-                    ? `${cozulen} soru çözüldü`
-                    : 'Henüz defterinde soru yok'
-                  : `${toplam} soru seni bekliyor${cozulen ? ` · ${cozulen} soru çözüldü` : ''}`}
+                    ? t('defter.cozuldu', { n: cozulen })
+                    : t('defter.henuzYok')
+                  : `${t('defter.bekliyor', { n: toplam })}${cozulen ? ` · ${t('defter.cozuldu', { n: cozulen })}` : ''}`}
             </p>
           </div>
 
           {hata ? (
             <div className="hata-kutu" role="alert">
-              Yüklenemedi, tekrar dene.{' '}
+              {t('ortak.yuklenemedi')}{' '}
               <button type="button" className="underline" onClick={() => setYenile(y => y + 1)}>
-                Tekrar dene
+                {t('ortak.tekrarDene')}
               </button>
             </div>
           ) : bos ? (
             <DefterTemiz onDon={() => git('/menu')} />
           ) : (
             <>
-              <div className="sinav-sec df-sinav" role="tablist" aria-label="Sınav">
-                {(['yks', 'lgs'] as const).map(s => (
-                  <button key={s} type="button" role="tab" aria-selected={sinav === s} onClick={() => sinavDegis(s)}>
-                    <b>{s.toUpperCase()}</b>
-                    <span>{liste ? `${sinavSayi[s]} soru` : '…'}</span>
+              <div className="sinav-sec seviye-sec df-sinav" role="tablist" aria-label={t('acilis.seviyeSec')}>
+                {SEVIYELER.map(s => (
+                  <button key={s} type="button" role="tab" className={`sv-${s}`} aria-selected={seviye === s} aria-label={`${seviyeKod(s)} · ${t(seviyeAdAnahtari(s))}`} onClick={() => seviyeDegis(s)}>
+                    <b>{seviyeKod(s)}</b>
+                    <span>{liste ? t('defter.soruSayisi', { n: seviyeSayi[s] }) : '…'}</span>
                   </button>
                 ))}
               </div>
 
-              <div className="df-cipler" role="tablist" aria-label="Ders">
-                <button type="button" role="tab" aria-selected={ders === null} className="df-cip" onClick={() => setDers(null)}>
-                  Tümü <b>{sinavSayi[sinav]}</b>
+              <div className="df-cipler" role="tablist" aria-label={t('defter.konu')}>
+                <button type="button" role="tab" aria-selected={konu === null} className="df-cip" onClick={() => setKonu(null)}>
+                  {t('defter.tumu')} <b>{seviyeSayi[seviye]}</b>
                 </button>
-                {dersler.map(([d, n]) => (
-                  <button key={d} type="button" role="tab" aria-selected={ders === d} className="df-cip" onClick={() => setDers(d)}>
-                    {d} <b>{n}</b>
+                {konular.map(([k, n]) => (
+                  <button key={k} type="button" role="tab" aria-selected={konu === k} className="df-cip" lang="en" onClick={() => setKonu(k)}>
+                    {k} <b>{n}</b>
                   </button>
                 ))}
               </div>
 
               <div className="df-aksiyon">
                 <Button onClick={() => baslat(tekrarSec(filtreli))} disabled={!tekrarAdet} ikonSol={<IkDefter />}>
-                  Tekrar çöz ({tekrarAdet})
+                  {t('defter.tekrarCoz', { n: tekrarAdet })}
                 </Button>
               </div>
 
-              <ul className="df-liste ic-kaydir" aria-label="Defterdeki sorular" aria-busy={liste === null}>
+              <ul className="df-liste ic-kaydir" aria-label={t('defter.sorular')} aria-busy={liste === null}>
                 {liste === null ? (
                   Array.from({ length: 5 }, (_, k) => (
                     <li key={k} className="df-iskelet" aria-hidden="true">
@@ -289,7 +297,7 @@ export default function Yanlislarim() {
                     </li>
                   ))
                 ) : filtreli.length === 0 ? (
-                  <li className="df-bos">Bu sınavda defterinde soru yok.</li>
+                  <li className="df-bos">{t('defter.buSeviyedeYok')}</li>
                 ) : (
                   filtreli.map(m => (
                     <DefterSatir
@@ -307,7 +315,7 @@ export default function Yanlislarim() {
         </div>
 
         {web && (
-          <aside className="df-sag" aria-label="Çalışma paneli">
+          <aside className="df-sag" aria-label={t('defter.calismaPaneli')}>
             {oturum ? (
               <CalismaPaneli
                 key={oturum.tur}
@@ -323,8 +331,8 @@ export default function Yanlislarim() {
                 <span className="defter-ikon">
                   <IkDefter boyut={28} />
                 </span>
-                <b>Çalışmaya hazır</b>
-                <p>Soldan bir soruya dokun ya da “Tekrar çöz”e bas. Sayaç yok, acele yok.</p>
+                <b>{t('defter.hazir')}</b>
+                <p>{t('defter.hazirAlt')}</p>
               </div>
             )}
           </aside>
@@ -333,9 +341,9 @@ export default function Yanlislarim() {
 
       {tost && (
         <div className="df-tost" role="status">
-          <span>Defterden çıkarıldı</span>
+          <span>{t('defter.cikarildi')}</span>
           <button type="button" onClick={geriAl}>
-            Geri al
+            {t('defter.geriAl')}
           </button>
         </div>
       )}

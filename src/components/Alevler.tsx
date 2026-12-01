@@ -29,7 +29,7 @@ function alevHTML(id: string, filtreli: boolean, hareketli: boolean): string {
   const f = (v: number) => v.toFixed(1)
   const KAT = [
     { ad: 'arka', n: 11, h: [0.55, 0.87], w: [52, 86], t: 1.6, renk: ['#C8102E', '#E0262B'], o: [1, 0.85] },
-    { ad: 'orta', n: 12, h: [0.36, 0.62], w: [38, 66], t: 1.1, renk: ['#F15A24', '#FF7A3D'], o: [0.95, 0.7] },
+    { ad: 'orta', n: 12, h: [0.36, 0.62], w: [38, 66], t: 1.1, renk: ['#FF4D2E', '#FF7A3D'], o: [0.95, 0.7] },
     { ad: 'on', n: 10, h: [0.16, 0.32], w: [24, 44], t: 0.7, renk: ['#FFB15C', '#FFD9A0'], o: [0.9, 0.55] },
   ] as const
   // Kıvrımlı alev dili: sol kenar S eğrisiyle yükselir, uç yana kıvrılır, sağ kenar yumuşakça iner
@@ -67,7 +67,7 @@ function alevHTML(id: string, filtreli: boolean, hareketli: boolean): string {
   }).join('')
   let kv = ''
   for (let i = 0; i < 9; i++) {
-    const c = ['#FFB15C', '#FFD9A0', '#F15A24'][i % 3]
+    const c = ['#FFB15C', '#FFD9A0', '#FF4D2E'][i % 3]
     kv +=
       `<span class="kivilcim" style="left:${((ar(16, 374) / W) * 100).toFixed(1)}%;bottom:${ar(22, 56).toFixed(0)}px;--t:${ar(1.8, 3.2).toFixed(2)}s;` +
       `--g:-${ar(0, 3).toFixed(2)}s;--h:-${ar(110, 200).toFixed(0)}px;--s:${ar(0.5, 0.9).toFixed(2)}s;--x:${ar(4, 10).toFixed(1)}px;--r:${ar(2, 4).toFixed(1)}px;--c:${c}"><i></i></span>`

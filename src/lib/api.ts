@@ -10,8 +10,12 @@ import type {
   GameSnapshot,
   GameStatus,
   GlobalRow,
-  Kategori,
+  ClassReport,
   MyStats,
+  OyunModu,
+  OyunSecimi,
+  Seviye,
+  TopicInfo,
   GameReview,
   MistakeItem,
   ClaimResult,
@@ -27,7 +31,6 @@ import type {
   Question,
   RankedPlayer,
   Secenek,
-  Sinav,
   Unsubscribe,
 } from '../types'
 
@@ -82,8 +85,11 @@ function hataCevir(e: unknown): QuizoraHata {
 interface HamOyun {
   id: string
   code: string
-  kategori: Kategori
-  sinav: Sinav
+  level: Seviye
+  topic: string | null
+  mode: OyunModu
+  max_players: number
+  speedup_enabled: boolean
   status: GameStatus
   host_id: string
   speedup_by: string | null
@@ -118,10 +124,11 @@ interface HamSnapshot {
 
 interface HamSoru {
   position: number
-  ders: string
+  level: Seviye
+  topic: string
   text: string
   image_url: string | null
-  options: Partial<Record<Secenek, string>> // LGS soruları 4 şıklıdır: E anahtarı yoktur
+  options: Partial<Record<Secenek, string>> // her soru 4 şıklıdır: E anahtarı yoktur
 }
 
 interface HamCevap {
@@ -175,8 +182,8 @@ interface HamIstatistik {
 
 interface HamIncelemeSatir {
   position: number
-  ders: string
-  topic: string | null
+  level: Seviye
+  topic: string
   text: string
   image_url: string | null
   options: Partial<Record<Secenek, string>>
@@ -190,9 +197,8 @@ interface HamIncelemeSatir {
 
 interface HamDefterSatir {
   question_id: string
-  exam: Sinav
-  subject: string
-  topic: string | null
+  level: Seviye
+  topic: string
   text: string
   image_url: string | null
   options: Partial<Record<Secenek, string>>
@@ -217,8 +223,8 @@ interface HamOdul {
 
 interface HamPerformans {
   totals: { games: number; answered: number; correct: number; wrong: number; blank: number; avg_time_ms: number; accuracy: number }
-  by_subject: { exam: Sinav; subject: string; answered: number; correct: number; accuracy: number; avg_time_ms: number }[]
-  by_topic: { exam: Sinav; subject: string; topic: string; answered: number; correct: number; accuracy: number; low_sample: boolean }[]
+  by_level: { level: Seviye; answered: number; correct: number; accuracy: number; avg_time_ms: number }[]
+  by_topic: { level: Seviye; topic: string; answered: number; correct: number; accuracy: number; low_sample: boolean }[]
   daily: { date: string; answered: number; correct: number }[]
   streak_days: number
 }
@@ -226,7 +232,30 @@ interface HamPerformans {
 interface HamDefterOzeti {
   total: number
   resolved_total: number
-  by_subject: { exam: Sinav; subject: string; count: number }[]
+  by_topic: { level: Seviye; topic: string; count: number }[]
+}
+
+interface HamKonu {
+  topic: string
+  question_count: number
+  playable: boolean
+}
+
+interface HamSinifRaporu {
+  questions: {
+    position: number
+    topic: string
+    text: string
+    image_url: string | null
+    options: Partial<Record<Secenek, string>>
+    correct_option: Secenek
+    explanation: string | null
+    answered_count: number
+    correct_count: number
+    blank_count: number
+    correct_pct: number
+  }[]
+  ranking: HamSiraliOyuncu[]
 }
 
 interface HamPratik {
@@ -254,8 +283,11 @@ function mapGameInfo(h: HamOyun): GameInfo {
   return {
     id: h.id,
     code: h.code,
-    kategori: h.kategori,
-    sinav: h.sinav,
+    level: h.level,
+    topic: h.topic ?? null,
+    mode: h.mode,
+    maxPlayers: h.max_players,
+    speedupEnabled: h.speedup_enabled,
     status: h.status,
     hostId: h.host_id,
     speedupBy: h.speedup_by,
@@ -291,7 +323,7 @@ function mapSnapshot(h: HamSnapshot): GameSnapshot {
 }
 
 function mapQuestion(h: HamSoru): Question {
-  return { position: h.position, ders: h.ders, text: h.text, imageUrl: h.image_url, options: h.options }
+  return { position: h.position, level: h.level, topic: h.topic, text: h.text, imageUrl: h.image_url, options: h.options }
 }
 
 function mapAnswerResult(h: HamCevap): AnswerResult {
@@ -363,9 +395,8 @@ function mapMyStats(h: HamIstatistik): MyStats {
 function mapMistakeItem(h: HamDefterSatir): MistakeItem {
   return {
     questionId: h.question_id,
-    exam: h.exam,
-    subject: h.subject,
-    topic: h.topic ?? null,
+    level: h.level,
+    topic: h.topic,
     text: h.text,
     imageUrl: h.image_url,
     options: h.options,
@@ -378,8 +409,8 @@ function mapMistakeItem(h: HamDefterSatir): MistakeItem {
 function mapReviewItem(h: HamIncelemeSatir): ReviewItem {
   return {
     position: h.position,
-    ders: h.ders,
-    topic: h.topic ?? null,
+    level: h.level,
+    topic: h.topic,
     text: h.text,
     imageUrl: h.image_url,
     options: h.options,
@@ -619,9 +650,53 @@ export function createApi(client: Istemci): QuizoraApi {
       }
     },
 
-    async createGame(kategori: Kategori): Promise<{ gameId: string; code: string }> {
-      const h = await rpc<{ game_id: string; code: string }>(client, 'create_game', { p_kategori: kategori })
+    async getTopics(level: Seviye): Promise<TopicInfo[]> {
+      const h = await rpc<{ topics: HamKonu[] }>(client, 'get_topics', { p_level: level })
+      return (h.topics ?? []).map((t) => ({ topic: t.topic, questionCount: t.question_count, playable: t.playable }))
+    },
+
+    async createGame(sel: OyunSecimi): Promise<{ gameId: string; code: string }> {
+      const h = await rpc<{ game_id: string; code: string }>(client, 'create_game', {
+        p_level: sel.level,
+        p_topic: sel.topic,
+      })
       return { gameId: h.game_id, code: h.code }
+    },
+
+    async createClassGame(
+      sel: OyunSecimi,
+      opts?: { speedupEnabled?: boolean },
+    ): Promise<{ gameId: string; code: string }> {
+      const h = await rpc<{ game_id: string; code: string }>(client, 'create_class_game', {
+        p_level: sel.level,
+        p_topic: sel.topic,
+        p_speedup: opts?.speedupEnabled ?? true,
+      })
+      return { gameId: h.game_id, code: h.code }
+    },
+
+    async kickPlayer(gameId: string, userId: string): Promise<void> {
+      await rpc<null>(client, 'kick_player', { p_game_id: gameId, p_user_id: userId })
+    },
+
+    async getClassReport(gameId: string): Promise<ClassReport> {
+      const h = await rpc<HamSinifRaporu>(client, 'get_class_report', { p_game_id: gameId })
+      return {
+        questions: (h.questions ?? []).map((q) => ({
+          position: q.position,
+          topic: q.topic,
+          text: q.text,
+          imageUrl: q.image_url,
+          options: q.options,
+          correctOption: q.correct_option,
+          explanation: q.explanation,
+          answeredCount: q.answered_count,
+          correctCount: q.correct_count,
+          blankCount: q.blank_count,
+          correctPct: q.correct_pct,
+        })),
+        ranking: (h.ranking ?? []).map(mapRankedPlayer),
+      }
     },
 
     async joinGame(code: string): Promise<{ gameId: string }> {
@@ -629,8 +704,11 @@ export function createApi(client: Istemci): QuizoraApi {
       return { gameId: h.game_id }
     },
 
-    async quickJoin(kategori: Kategori): Promise<{ gameId: string; code: string; created: boolean }> {
-      const h = await rpc<{ game_id: string; code: string; created: boolean }>(client, 'quick_join', { p_kategori: kategori })
+    async quickJoin(sel: OyunSecimi): Promise<{ gameId: string; code: string; created: boolean }> {
+      const h = await rpc<{ game_id: string; code: string; created: boolean }>(client, 'quick_join', {
+        p_level: sel.level,
+        p_topic: sel.topic,
+      })
       return { gameId: h.game_id, code: h.code, created: h.created }
     },
 
@@ -682,14 +760,14 @@ export function createApi(client: Istemci): QuizoraApi {
       return {
         total: h.total,
         resolvedTotal: h.resolved_total,
-        bySubject: (h.by_subject ?? []).map((b) => ({ exam: b.exam, subject: b.subject, count: b.count })),
+        byTopic: (h.by_topic ?? []).map((b) => ({ level: b.level, topic: b.topic, count: b.count })),
       }
     },
 
-    async getMistakes(opts?: { exam?: Sinav; subject?: string; limit?: number }): Promise<MistakeItem[]> {
+    async getMistakes(opts?: { level?: Seviye; topic?: string; limit?: number }): Promise<MistakeItem[]> {
       const h = await rpc<{ items: HamDefterSatir[] }>(client, 'get_mistakes', {
-        p_exam: opts?.exam ?? null,
-        p_subject: opts?.subject ?? null,
+        p_level: opts?.level ?? null,
+        p_topic: opts?.topic ?? null,
         p_limit: opts?.limit ?? 50,
       })
       return (h.items ?? []).map(mapMistakeItem)
@@ -732,9 +810,9 @@ export function createApi(client: Istemci): QuizoraApi {
       return { xpGained: h.xp_gained, newXp: h.new_xp, tierBefore: h.tier_before, tierAfter: h.tier_after }
     },
 
-    async getPerformance(opts?: { exam?: Sinav; days?: number }): Promise<PerformanceStats> {
+    async getPerformance(opts?: { level?: Seviye; days?: number }): Promise<PerformanceStats> {
       const h = await rpc<HamPerformans>(client, 'get_performance', {
-        p_exam: opts?.exam ?? null,
+        p_level: opts?.level ?? null,
         p_days: opts?.days ?? 30,
       })
       return {
@@ -747,17 +825,15 @@ export function createApi(client: Istemci): QuizoraApi {
           avgTimeMs: h.totals.avg_time_ms,
           accuracy: h.totals.accuracy,
         },
-        bySubject: (h.by_subject ?? []).map((b) => ({
-          exam: b.exam,
-          subject: b.subject,
+        byLevel: (h.by_level ?? []).map((b) => ({
+          level: b.level,
           answered: b.answered,
           correct: b.correct,
           accuracy: b.accuracy,
           avgTimeMs: b.avg_time_ms,
         })),
         byTopic: (h.by_topic ?? []).map((b) => ({
-          exam: b.exam,
-          subject: b.subject,
+          level: b.level,
           topic: b.topic,
           answered: b.answered,
           correct: b.correct,

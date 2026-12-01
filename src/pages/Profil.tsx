@@ -3,13 +3,16 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import Avatar, { AVATAR_KEYS } from '../components/Avatar'
 import AvatarSecici from '../components/AvatarSecici'
 import Button from '../components/Button'
-import DevreHatlari from '../components/DevreHatlari'
+import DilAnahtari from '../components/DilAnahtari'
+import HizCizgileri from '../components/HizCizgileri'
 import { BaglantiBandi, Yukleniyor } from '../components/Durum'
 import { IkKamera, IkOk } from '../components/Ikon'
 import KademeRozet from '../components/KademeRozet'
 import { UstBar } from '../components/Logo'
 import { hataMesaji } from '../hooks/hata'
+import { useDil } from '../hooks/useDil'
 import { useSession } from '../hooks/useSession'
+import { rutbeAdi } from '../hooks/rutbe'
 import { api } from '../lib/client'
 import type { MyStats } from '../types'
 
@@ -26,6 +29,7 @@ export default function Profil() {
   const [params] = useSearchParams()
   const sonra = sonrakiYol(params.get('sonra'))
   const { profile, loading } = useSession()
+  const { t } = useDil()
 
   const [ad, setAd] = useState('')
   const [avatar, setAvatar] = useState<string | null>(null)
@@ -66,7 +70,7 @@ export default function Profil() {
   const temizAd = ad.trim()
   const gecerli = temizAd.length >= AD_EN_AZ && temizAd.length <= AD_EN_COK
   const yeni = !profile
-  const onizlemeAd = useMemo(() => temizAd || 'Sen', [temizAd])
+  const onizlemeAd = useMemo(() => temizAd || t('profil.varsayilanAd'), [temizAd, t])
 
   function avatarSec(k: string) {
     setAvatar(k)
@@ -79,8 +83,8 @@ export default function Profil() {
     const f = e.target.files?.[0]
     e.target.value = ''
     if (!f) return
-    if (!f.type.startsWith('image/')) return setHata('Lütfen bir fotoğraf seç.')
-    if (f.size > 5 * 1024 * 1024) return setHata('Fotoğraf çok büyük (en fazla 5 MB).')
+    if (!f.type.startsWith('image/')) return setHata(t('profil.fotoSec'))
+    if (f.size > 5 * 1024 * 1024) return setHata(t('profil.fotoBuyuk'))
     setHata(null)
     setFoto(f)
     setZipla(z => z + 1)
@@ -88,7 +92,7 @@ export default function Profil() {
 
   async function kaydet() {
     if (!gecerli) {
-      setHata(`Adın ${AD_EN_AZ}–${AD_EN_COK} karakter olmalı.`)
+      setHata(t('profil.adUzunluk', { min: AD_EN_AZ, max: AD_EN_COK }))
       return
     }
     setKaydediliyor(true)
@@ -107,27 +111,28 @@ export default function Profil() {
   return (
     <main className="sayfa pf-sayfa">
       <BaglantiBandi />
-      <DevreHatlari kose="sag-kenar" ust={116} boyut={200} />
-      <DevreHatlari kose="sol-kenar" ust={300} boyut={150} />
+      <HizCizgileri kose="sag-kenar" ust={116} boyut={200} />
+      <HizCizgileri kose="sol-kenar" ust={300} boyut={150} />
       <div className="icerik">
         <UstBar
-          sag={<span className="etiket">{yeni ? 'Adım 1/2' : 'Profil'}</span>}
+          sag={<span className="etiket">{t(yeni ? 'profil.adim1' : 'profil.etiket')}</span>}
           geri={() => git(yeni ? '/' : '/menu')}
-          geriEtiket={yeni ? 'Açılış sayfasına dön' : 'Ana menüye dön'}
+          geriEtiket={t(yeni ? 'ortak.acilisaDon' : 'ortak.anaMenuyeDon')}
+          dil={false}
         />
         <div className="pf-sol">
         <div className="px-5 pt-2">
           <h1 className="baslik">
-            Kim{' '}
+            {t('profil.baslik1')}{' '}
             <br />
-            yarışıyor<em>?</em>
+            {t('profil.baslik2')}<em>?</em>
           </h1>
-          <p className="alt-metin">Avatarını seç, adını yaz. Rakiplerin seni bu kartla görecek.</p>
+          <p className="alt-metin">{t('profil.altMetin')}</p>
         </div>
 
         <div className="oyuncu-karti kart">
           <div className="kart-bant">
-            Oyuncu kartı<span className="sag">{stat ? `${stat.xp} XP` : ''}</span>
+            <span className="kb-baslik"><span>{t('profil.oyuncuKarti')}</span></span><span className="sag">{stat ? t('ortak.xp', { xp: stat.xp }) : ''}</span>
           </div>
           <div className="govde">
             <span key={zipla} className={zipla ? 'zipla' : ''} style={{ display: 'inline-flex', borderRadius: '50%' }}>
@@ -138,7 +143,7 @@ export default function Profil() {
               {stat && (
                 <div className="bilgi">
                   <KademeRozet rankKey={stat.rankKey} label={stat.rankLabel} />
-                  <span>{stat.rankLabel}</span>
+                  <span>{rutbeAdi(stat.rankLabel, stat.rankKey)}</span>
                 </div>
               )}
             </div>
@@ -148,20 +153,20 @@ export default function Profil() {
         </div>
         <div className="pf-sag">
         <div className="px-5 pf-avatar-etiket" style={{ marginTop: 28 }}>
-          <span className="etiket">Avatar</span>
+          <span className="etiket">{t('profil.avatar')}</span>
         </div>
         <div className="mt-3 px-5 pf-izgara">
           <AvatarSecici secili={foto || fotoUrl ? null : avatar} onSec={avatarSec} />
         </div>
         <button type="button" className="yukle-btn" aria-pressed={Boolean(fotoUrl)} onClick={() => dosya.current?.click()}>
           <IkKamera />
-          {fotoUrl ? 'Fotoğrafı değiştir' : 'Fotoğraf yükle'}
+          {t(fotoUrl ? 'profil.fotoDegistir' : 'profil.fotoYukle')}
         </button>
         <input ref={dosya} type="file" accept="image/*" hidden onChange={dosyaSec} />
 
         <div className="alan">
           <label className="etiket" htmlFor="ad-in">
-            Adın
+            {t('profil.adin')}
           </label>
           <div className="isim-giris">
             <input
@@ -170,7 +175,7 @@ export default function Profil() {
               maxLength={AD_EN_COK}
               autoComplete="off"
               enterKeyHint="done"
-              placeholder="Örn. Deniz"
+              placeholder={t('profil.adOrnek')}
               onChange={e => setAd(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && kaydet()}
             />
@@ -179,6 +184,13 @@ export default function Profil() {
             </span>
           </div>
         </div>
+        <div className="alan">
+          <span className="etiket">
+            {t('dil.etiket')}
+          </span>
+          <DilAnahtari buyuk />
+          <p className="ipucu pf-dil-not">{t('profil.dilAciklama')}</p>
+        </div>
         {hata && <div className="hata-kutu" role="alert">{hata}</div>}
         </div>
         <div className="alt-bosluk" />
@@ -186,7 +198,7 @@ export default function Profil() {
 
       <div className="alt-cta">
         <Button onClick={kaydet} disabled={kaydediliyor || !gecerli} ikonSag={<IkOk />}>
-          {kaydediliyor ? 'Kaydediliyor…' : yeni ? 'Devam et' : 'Kaydet'}
+          {t(kaydediliyor ? 'profil.kaydediliyor' : yeni ? 'profil.devam' : 'profil.kaydet')}
         </Button>
       </div>
     </main>

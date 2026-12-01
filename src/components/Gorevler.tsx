@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { BONUS_ID, kalanYaz, type DailyTask, type DailyTasks } from '../hooks/gorevler'
+import { BONUS_ID, gorevBasligi, kalanYaz, type DailyTask, type DailyTasks } from '../hooks/gorevler'
+import { useDil } from '../hooks/useDil'
+import type { Anahtar } from '../i18n'
 import { Konfeti } from './CalismaPaneli'
 import {
   IkBayrak,
@@ -17,6 +19,8 @@ import {
 
 const IKON: Record<string, () => React.ReactNode> = {
   math10: () => <IkHesap />,
+  topics2: () => <IkHesap />,
+  class1: () => <IkKisiler />,
   win1: () => <IkKupa />,
   correct5: () => <IkOnay />,
   friends2: () => <IkKisiler />,
@@ -26,21 +30,22 @@ const IKON: Record<string, () => React.ReactNode> = {
   games3: () => <IkBayrak />,
 }
 
-/** Devam eden görevin kısayolu (Menü yönlendirir). */
-export const KISAYOL: Record<string, string> = {
-  math10: 'Oyna',
-  win1: 'Oyna',
-  correct5: 'Oyna',
-  acc70: 'Oyna',
-  games3: 'Oyna',
-  friends2: 'Lobi kur',
-  quick1: 'Hemen Katıl',
-  notebook3: "Yanlışlarım'a git",
+/** Devam eden görevin kısayolu (Menü yönlendirir): çeviri anahtarı. */
+export const KISAYOL: Record<string, Anahtar> = {
+  math10: 'gorev.oyna',
+  topics2: 'gorev.oyna',
+  win1: 'gorev.oyna',
+  correct5: 'gorev.oyna',
+  acc70: 'gorev.oyna',
+  games3: 'gorev.oyna',
+  friends2: 'gorev.lobiKur',
+  quick1: 'gorev.hemenKatil',
+  notebook3: 'gorev.defterGit',
 }
 
-function tarihYaz(gun: string): string {
+function tarihYaz(gun: string, yerel: string): string {
   try {
-    return new Date(`${gun}T12:00:00Z`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'Europe/Istanbul' })
+    return new Date(`${gun}T12:00:00Z`).toLocaleDateString(yerel, { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'Europe/Istanbul' })
   } catch {
     return gun
   }
@@ -48,19 +53,20 @@ function tarihYaz(gun: string): string {
 
 /** Menünün üstündeki kompakt kart: "2/3 tamamlandı", canlı geri sayım, 3 ince çubuk. */
 export function GorevKarti({ veri, tamam, kalanMs, bekleyen, onAc }: { veri: DailyTasks | null; tamam: number; kalanMs: number; bekleyen: boolean; onAc: () => void }) {
+  const { t } = useDil()
   return (
-    <button type="button" className={`gorev-kart${bekleyen ? ' bekliyor' : ''}`} onClick={onAc} aria-haspopup="dialog" aria-label={`Günlük görevler: ${tamam}/3 tamamlandı${bekleyen ? ', ödülün seni bekliyor' : ''}`}>
+    <button type="button" className={`gorev-kart${bekleyen ? ' bekliyor' : ''}`} onClick={onAc} aria-haspopup="dialog" aria-label={t('gorev.kartAria', { n: tamam }) + (bekleyen ? t('gorev.kartAriaOdul') : '')}>
       <span className="gk-ikon">
         <IkTakvim />
       </span>
       <span className="gk-orta">
         <span className="gk-ust">
-          <b>Günlük görevler</b>
-          {bekleyen && <span className="gk-rozet">Ödülünü al!</span>}
+          <b>{t('gorev.baslik')}</b>
+          {bekleyen && <span className="gk-rozet">{t('gorev.odulunuAl')}</span>}
         </span>
         <span className="gk-alt">
-          <span>{veri ? `${tamam}/3 tamamlandı` : '…'}</span>
-          <span className="gk-sure">Yenilenmesine {kalanYaz(kalanMs)}</span>
+          <span>{veri ? t('gorev.tamamlandi', { n: tamam }) : '…'}</span>
+          <span className="gk-sure">{t('gorev.yenilenmesine', { sure: kalanYaz(kalanMs) })}</span>
         </span>
         <span className="gk-cubuklar" aria-hidden="true">
           {(veri?.tasks ?? [null, null, null]).map((t, i) => (
@@ -86,35 +92,36 @@ interface PanelProps {
   onYenile: () => void
 }
 
-function GorevSatiri({ t, aliniyor, onAl, onKisayol }: { t: DailyTask; aliniyor: string | null; onAl: PanelProps['onAl']; onKisayol: PanelProps['onKisayol'] }) {
-  const durum = t.claimed ? 'alindi' : t.completed ? 'hazir' : 'devam'
+function GorevSatiri({ t: g, aliniyor, onAl, onKisayol }: { t: DailyTask; aliniyor: string | null; onAl: PanelProps['onAl']; onKisayol: PanelProps['onKisayol'] }) {
+  const { t } = useDil()
+  const durum = g.claimed ? 'alindi' : g.completed ? 'hazir' : 'devam'
   return (
     <li className={`gp-satir ${durum}`}>
-      <span className="gp-ikon">{t.claimed ? <IkTik boyut={18} /> : IKON[t.id]?.()}</span>
+      <span className="gp-ikon">{g.claimed ? <IkTik boyut={18} /> : IKON[g.id]?.()}</span>
       <div className="gp-orta">
-        <b>{t.title}</b>
+        <b>{gorevBasligi(g)}</b>
         <div className="gp-ilerleme">
-          <span className="gp-cubuk" role="progressbar" aria-valuemin={0} aria-valuemax={t.target} aria-valuenow={t.progress} aria-label={t.title}>
-            <i style={{ width: `${(t.progress / t.target) * 100}%` }} />
+          <span className="gp-cubuk" role="progressbar" aria-valuemin={0} aria-valuemax={g.target} aria-valuenow={g.progress} aria-label={gorevBasligi(g)}>
+            <i style={{ width: `${(g.progress / g.target) * 100}%` }} />
           </span>
           <small>
-            {t.progress}/{t.target}
+            {g.progress}/{g.target}
           </small>
         </div>
-        {durum === 'devam' && KISAYOL[t.id] && (
-          <button type="button" className="gp-kisayol" onClick={() => onKisayol(t.id)}>
-            {KISAYOL[t.id]} <span aria-hidden="true">→</span>
+        {durum === 'devam' && KISAYOL[g.id] && (
+          <button type="button" className="gp-kisayol" onClick={() => onKisayol(g.id)}>
+            {t(KISAYOL[g.id])} <span aria-hidden="true">→</span>
           </button>
         )}
       </div>
       <div className="gp-sag">
-        {durum === 'devam' && <span className="gp-xp">+{t.xp} XP</span>}
+        {durum === 'devam' && <span className="gp-xp">{t('ortak.artiXp', { xp: g.xp })}</span>}
         {durum === 'hazir' && (
-          <button type="button" className="gp-al" disabled={aliniyor !== null} onClick={e => onAl(t.id, e.currentTarget)}>
-            {aliniyor === t.id ? 'Alınıyor…' : `Al +${t.xp} XP`}
+          <button type="button" className="gp-al" disabled={aliniyor !== null} onClick={e => onAl(g.id, e.currentTarget)}>
+            {aliniyor === g.id ? t('gorev.aliniyor') : t('gorev.al', { xp: g.xp })}
           </button>
         )}
-        {durum === 'alindi' && <span className="gp-alindi">Alındı</span>}
+        {durum === 'alindi' && <span className="gp-alindi">{t('gorev.alindi')}</span>}
       </div>
     </li>
   )
@@ -123,6 +130,7 @@ function GorevSatiri({ t, aliniyor, onAl, onKisayol }: { t: DailyTask; aliniyor:
 /** Görev paneli: mobilde alttan açılan sayfa, web'de sağdan yan panel. */
 export function GorevPaneli({ veri, hata, kalanMs, aliniyor, kutlama, onKapat, onAl, onKisayol, onYenile }: PanelProps) {
   const kapatBtn = useRef<HTMLButtonElement>(null)
+  const { t, yerel } = useDil()
   useEffect(() => {
     kapatBtn.current?.focus()
     const tus = (e: KeyboardEvent) => e.key === 'Escape' && onKapat()
@@ -141,21 +149,21 @@ export function GorevPaneli({ veri, hata, kalanMs, aliniyor, kutlama, onKapat, o
         <span className="gp-tutamak" aria-hidden="true" />
         <header className="gp-ust">
           <div className="min-w-0">
-            <h2 id="gp-baslik">Günlük görevler</h2>
+            <h2 id="gp-baslik">{t('gorev.baslik')}</h2>
             <p>
-              {veri ? tarihYaz(veri.date) : ''} · Yenilenmesine <b>{kalanYaz(kalanMs)}</b>
+              {veri ? tarihYaz(veri.date, yerel) : ''} · {t('gorev.yenilenmesineOn')} <b>{kalanYaz(kalanMs)}</b>
             </p>
           </div>
-          <button type="button" className="cz-kapat" ref={kapatBtn} aria-label="Paneli kapat" onClick={onKapat}>
+          <button type="button" className="cz-kapat" ref={kapatBtn} aria-label={t('gorev.paneliKapat')} onClick={onKapat}>
             <IkCarpi boyut={20} />
           </button>
         </header>
 
         {hata ? (
           <div className="hata-kutu" role="alert">
-            Görevler yüklenemedi.{' '}
+            {t('gorev.yuklenemedi')}{' '}
             <button type="button" className="underline" onClick={onYenile}>
-              Tekrar dene
+              {t('ortak.tekrarDene')}
             </button>
           </div>
         ) : !veri ? (
@@ -168,7 +176,7 @@ export function GorevPaneli({ veri, hata, kalanMs, aliniyor, kutlama, onKapat, o
           <>
             {kutlama && (
               <p className="gp-kutlama" role="status">
-                Günün tüm görevleri tamam!
+                {t('gorev.hepsiTamam')}
               </p>
             )}
             <ul className="gp-liste">
@@ -179,18 +187,18 @@ export function GorevPaneli({ veri, hata, kalanMs, aliniyor, kutlama, onKapat, o
             <div className={`gp-bonus ${bonusDurum}`}>
               <span className="gp-ikon">{bonusDurum === 'alindi' ? <IkTik boyut={18} /> : <IkKupa />}</span>
               <div className="gp-orta">
-                <b>Hepsini tamamla: +{b?.xp ?? 50} XP</b>
-                <small>{bonusDurum === 'kilitli' ? '3 görevin ödülünü alınca açılır' : bonusDurum === 'hazir' ? 'Bonus hazır!' : 'Bonus alındı'}</small>
+                <b>{t('gorev.bonusBaslik', { xp: b?.xp ?? 50 })}</b>
+                <small>{t(bonusDurum === 'kilitli' ? 'gorev.bonusKilitli' : bonusDurum === 'hazir' ? 'gorev.bonusHazir' : 'gorev.bonusAlindi')}</small>
               </div>
               <div className="gp-sag">
                 {bonusDurum === 'hazir' ? (
                   <button type="button" className="gp-al" disabled={aliniyor !== null} onClick={e => onAl(BONUS_ID, e.currentTarget)}>
-                    {aliniyor === BONUS_ID ? 'Alınıyor…' : `Al +${b?.xp ?? 50} XP`}
+                    {aliniyor === BONUS_ID ? t('gorev.aliniyor') : t('gorev.al', { xp: b?.xp ?? 50 })}
                   </button>
                 ) : bonusDurum === 'alindi' ? (
-                  <span className="gp-alindi">Alındı</span>
+                  <span className="gp-alindi">{t('gorev.alindi')}</span>
                 ) : (
-                  <span className="gp-xp">+{b?.xp ?? 50} XP</span>
+                  <span className="gp-xp">{t('ortak.artiXp', { xp: b?.xp ?? 50 })}</span>
                 )}
               </div>
             </div>
@@ -203,15 +211,16 @@ export function GorevPaneli({ veri, hata, kalanMs, aliniyor, kutlama, onKapat, o
 
 /** Sonuç / çalışma modu bandı: "Görev ilerledi: 5 doğru cevap ver (5/5) ✓ Ödülünü al →" */
 export function GorevBandi({ gorev, onAl }: { gorev: DailyTask; onAl: () => void }) {
+  const { t } = useDil()
   return (
     <div className={`gorev-bandi${gorev.completed ? ' tamam' : ''}`} role="status">
       <span className="gb-ikon">{IKON[gorev.id]?.()}</span>
       <span className="gb-metin">
-        Görev ilerledi: <b>{gorev.title}</b> ({gorev.progress}/{gorev.target}){gorev.completed ? ' ✓' : ''}
+        {t('gorev.ilerledi')} <b>{gorevBasligi(gorev)}</b> ({gorev.progress}/{gorev.target}){gorev.completed ? ' ✓' : ''}
       </span>
       {gorev.completed && !gorev.claimed && (
         <button type="button" className="gb-al" onClick={onAl}>
-          Ödülünü al <span aria-hidden="true">→</span>
+          {t('gorev.odulAl')} <span aria-hidden="true">→</span>
         </button>
       )}
     </div>

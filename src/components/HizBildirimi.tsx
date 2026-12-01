@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useDil } from '../hooks/useDil'
 import Avatar from './Avatar'
 
 interface Props {
@@ -20,6 +21,7 @@ const azHareket = () => typeof window !== 'undefined' && window.matchMedia('(pre
  * ekrana dokunmak anı anında geçer. Hareketi azalt açıksa an hiç oynamaz.
  */
 export default function HizBildirimi({ bitiren, hedef, sarsilacak, onBitti }: Props) {
+  const { t } = useDil()
   const yazi = useRef<HTMLSpanElement>(null)
   const [kalk, setKalk] = useState(false)
   const bitti = useRef(false)
@@ -67,7 +69,7 @@ export default function HizBildirimi({ bitiren, hedef, sarsilacak, onBitti }: Pr
         <span ref={yazi} className="ha-yazi">2×</span>
         <span className="ha-kim">
           <Avatar avatarKey={bitiren.avatarKey} photoUrl={bitiren.photoUrl} ad={bitiren.ad} boyut={32} className="ha-av" />
-          {bitiren.ad} bitirdi
+          {t('yaris.bitirdi', { ad: bitiren.ad })}
         </span>
       </div>
     </div>

@@ -18,6 +18,7 @@ let G: Modul
 beforeAll(async () => {
   api = (await import('../lib/api.mock')).api
   G = await import('./gorevler')
+  ;(await import('../i18n')).dilAyarla('tr') // metin beklentileri Türkçe; makinenin diline bağlı kalmasın
 })
 
 describe('günlük görevler (mock api, ?gorev=dolu)', () => {
@@ -69,5 +70,16 @@ describe('görev yardımcıları', () => {
     expect(G.ilerleyenler({ ...once, date: 'y' }, sonra)).toEqual([])
     expect(G.sessizHata('Ödül zaten alındı')).toBe(true)
     expect(G.gorevHataMetni('Bu görev bugünün görevi değil')).toBe('Gün değişti, görevler yenilendi.')
+  })
+
+  it('kalan süre seçili dile göre yazılır', async () => {
+    const { dilAyarla } = await import('../i18n')
+    dilAyarla('en')
+    try {
+      expect(G.kalanYaz((6 * 60 + 12) * 60_000 + 30_000)).toBe('6h 12m')
+      expect(G.kalanYaz(45_000)).toBe('45s')
+    } finally {
+      dilAyarla('tr')
+    }
   })
 })

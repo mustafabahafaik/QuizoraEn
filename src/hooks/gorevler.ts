@@ -1,5 +1,7 @@
 // Günlük görevler: tipler types.ts'ten, fonksiyonlar client.ts'teki api'den (mock modda da gerçek
 // modda da aynı yer). Sayfalar görevleri yalnızca buradan kullanır.
+import { anahtarMi, t } from '../i18n'
+import { mesajiCevir } from './hata'
 import { api } from '../lib/client'
 import type { ClaimResult, DailyTask, DailyTasks } from '../types'
 
@@ -29,24 +31,30 @@ export function gorevDinle(cb: () => void): () => void {
 }
 
 // ---------------------------------------------------------------------
-// Hata metinleri (0012): bazıları gösterilmez, yalnızca liste yenilenir
+// Hata metinleri (0012): bazıları gösterilmez, yalnızca liste yenilenir. Girdi ham (Türkçe) mesajdır.
 // ---------------------------------------------------------------------
 /** 'Ödül zaten alındı' (çift tıklama / başka sekme): hata gösterme, listeyi yenile. */
 export const sessizHata = (m: string) => /zaten alındı/i.test(m)
-/** Gece yarısı geçtiyse daha anlaşılır bir metin. */
-export const gorevHataMetni = (m: string) => (/bugünün görevi değil/i.test(m) ? 'Gün değişti, görevler yenilendi.' : m)
+/** Gece yarısı geçtiyse daha anlaşılır bir metin; diğerleri seçili dile çevrilir. */
+export const gorevHataMetni = (m: string) => (/bugünün görevi değil/i.test(m) ? t('gorev.gunDegisti') : mesajiCevir(m))
 
 // ---------------------------------------------------------------------
 // Arayüz yardımcıları
 // ---------------------------------------------------------------------
-/** "6s 12dk" / "12dk" / "45sn" */
+/** Görev başlığı seçili dilde, görev id'si ile ({n} = hedef). Bilinmeyen id: sunucunun başlığı aynen. */
+export function gorevBasligi(g: Pick<DailyTask, 'id' | 'title' | 'target'>): string {
+  const k = `gorev.t.${g.id}`
+  return anahtarMi(k) ? t(k, { n: g.target }) : g.title
+}
+
+/** "6s 12dk" / "12dk" / "45sn" (EN: "6h 12m" / "12m" / "45s") */
 export function kalanYaz(ms: number): string {
   const sn = Math.max(0, Math.floor(ms / 1000))
   const s = Math.floor(sn / 3600)
   const dk = Math.floor((sn % 3600) / 60)
-  if (s > 0) return `${s}s ${dk}dk`
-  if (dk > 0) return `${dk}dk`
-  return `${sn}sn`
+  if (s > 0) return t('gorev.saatDk', { s, dk })
+  if (dk > 0) return t('gorev.dk', { dk })
+  return t('gorev.sn', { sn })
 }
 
 /** Önce/sonra karşılaştırması: ilerleyen görevler (sonuç ve çalışma bandı için). */

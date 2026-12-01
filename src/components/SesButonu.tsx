@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useDil } from '../hooks/useDil'
 import { useSes } from '../hooks/useSes'
 
 function Hoparlor({ kapali }: { kapali: boolean }) {
@@ -16,6 +17,7 @@ function Hoparlor({ kapali }: { kapali: boolean }) {
  */
 export default function SesButonu({ koyu = false }: { koyu?: boolean }) {
   const { ayar, ayarDegis } = useSes()
+  const { t } = useDil()
   const [acik, setAcik] = useState(false)
   const zaman = useRef<number | null>(null)
   const uzun = useRef(false)
@@ -46,7 +48,7 @@ export default function SesButonu({ koyu = false }: { koyu?: boolean }) {
       <button
         type="button"
         className={`ses-btn${koyu ? ' koyu' : ''}`}
-        aria-label={hepsiKapali ? 'Sesi aç (uzun bas: ayarlar)' : 'Sesi kapat (uzun bas: ayarlar)'}
+        aria-label={t(hepsiKapali ? 'ses.ac' : 'ses.kapat')}
         aria-haspopup="menu"
         aria-expanded={acik}
         onPointerDown={() => {
@@ -76,11 +78,11 @@ export default function SesButonu({ koyu = false }: { koyu?: boolean }) {
         <Hoparlor kapali={hepsiKapali} />
       </button>
       {acik && (
-        <div className="ses-menu" role="menu" aria-label="Ses ayarları">
+        <div className="ses-menu" role="menu" aria-label={t('ses.ayarlar')}>
           {(
             [
-              ['muzik', 'Müzik'],
-              ['efekt', 'Efektler'],
+              ['muzik', t('ses.muzik')],
+              ['efekt', t('ses.efektler')],
             ] as const
           ).map(([k, ad]) => (
             <button key={k} type="button" role="menuitemcheckbox" aria-checked={ayar[k]} className="ses-anahtar" onClick={() => ayarDegis({ [k]: !ayar[k] })}>

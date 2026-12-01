@@ -3,6 +3,7 @@ import { rankPlayers } from '../lib/scoring'
 import type { PlayerState } from '../types'
 import Avatar from './Avatar'
 import { IkBayrak } from './Ikon'
+import { useDil } from '../hooks/useDil'
 
 // Satır düzeni (px; web.css ile aynı): 0-20 ad+puan, 20-38 taç, 30-82 avatar (şerit ortası 56), 88-94 noktalar.
 const SATIR = 96
@@ -18,7 +19,7 @@ interface Iz { skor: number; dogru: number; yanlis: number; q: number; sira: num
 
 const TAC = (
   <svg viewBox="0 0 50 34" aria-hidden="true">
-    <path d="M4 30 L2 8 L15 18 L25 2 L35 18 L48 8 L46 30 Z" fill="#F15A24" stroke="#2B0E17" strokeWidth="2.5" strokeLinejoin="round" />
+    <path d="M4 30 L2 8 L15 18 L25 2 L35 18 L48 8 L46 30 Z" style={{ fill: 'var(--altin)', stroke: 'var(--metin)' }} strokeWidth="2.5" strokeLinejoin="round" />
   </svg>
 )
 const AZ = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -57,9 +58,13 @@ function Sayac({ deger }: { deger: number }) {
  * avatarı puanına göre ilerler (translateX). Sıra değişince şeritler slotlar arasında kayar (translateY).
  * Mobilde gizlidir (orada CanliSerit var). Yalnızca transform ve opacity anime edilir.
  */
-export default function DikeySiralama({ oyuncular, benId, toplamSoru = 10 }: { oyuncular: PlayerState[]; benId: string; toplamSoru?: number }) {
-  const sirali = rankPlayers(oyuncular)
+export default function DikeySiralama({ oyuncular: tumOyuncular, benId, toplamSoru = 10, ilkN }: { oyuncular: PlayerState[]; benId: string; toplamSoru?: number; ilkN?: number }) {
+  const { t } = useDil()
+  // Sınıf modu: ilk N + kendi sıran (sıra numarası gerçek kalır, satır yeri listedeki konum)
+  const hepsi = rankPlayers(tumOyuncular)
+  const sirali = ilkN ? hepsi.filter(p => p.rank <= ilkN || p.userId === benId) : hepsi
   const sira = new Map(sirali.map((p, i) => [p.userId, i]))
+  const oyuncular = tumOyuncular.filter(p => sira.has(p.userId))
   const liste = useRef<HTMLOListElement>(null)
   const [genislik, setGenislik] = useState(300)
   const [iz, setIz] = useState<Record<string, Iz>>({})
@@ -117,10 +122,10 @@ export default function DikeySiralama({ oyuncular, benId, toplamSoru = 10 }: { o
   const liderX = lider ? xBul(lider) : 0
 
   return (
-    <aside className="dikey-siralama" aria-label="Canlı sıralama">
+    <aside className="dikey-siralama" aria-label={t('yaris.canliSiralama')}>
       <div className="ds-ust">
         <span className="canli" />
-        <span className="etiket">Canlı sıralama</span>
+        <span className="etiket">{t('yaris.canliSiralama')}</span>
       </div>
       <ol ref={liste} className="ds-liste" style={{ height: Math.max(0, oyuncular.length * SLOT - BOSLUK) }}>
         {oyuncular.map(p => {
@@ -160,14 +165,14 @@ export default function DikeySiralama({ oyuncular, benId, toplamSoru = 10 }: { o
                     <span className="ds-hale" aria-hidden="true" />
                     <span className="ds-alev" aria-hidden="true" />
                     <Avatar avatarKey={p.avatarKey} photoUrl={p.photoUrl} ad={p.displayName} boyut={AV} ben={ben} />
-                    {p.finished && <span className="ds-tik" aria-label="bitirdi">✓</span>}
+                    {p.finished && <span className="ds-tik" aria-label={t('yaris.bitirdiAria')}>✓</span>}
                   </span>
                 </span>
                 {z?.sol ? (
                   <span key={`k${z.sol}`} className="ds-kivilcim" aria-hidden="true"><i /><i /><i /><i /></span>
                 ) : null}
               </span>
-              <span className="ds-noktalar" aria-label={`${gecmis.length}/${toplamSoru} soru`}>
+              <span className="ds-noktalar" aria-label={t('yaris.soruIlerleme', { a: gecmis.length, b: toplamSoru })}>
                 {Array.from({ length: toplamSoru }, (_, n) => (
                   <i key={n} className={gecmis[n] ?? ''} />
                 ))}

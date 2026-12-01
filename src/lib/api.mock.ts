@@ -1,18 +1,25 @@
-// Quizora — bellek içi sahte API (Kişi B). Gerçek backend hazır olana kadar
-// oyunu baştan sona oynanabilir kılar. Kurallar docs/PROJE.md ile aynıdır.
+// QuizoraEn — bellek içi sahte API (Kişi B). Gerçek backend hazır olana kadar
+// oyunu baştan sona oynanabilir kılar. Kurallar docs/PROJE.md ile aynıdır (seviye + konu, 4 şık, sınıf modu).
+//
+// Test bayrakları (bir kez URL'ye yazmak yeter, sekme boyunca hatırlanır):
+//   ?hizli=1  botlar 0,5–2 sn'de cevaplar
+//   ?sinif=1  bilinmeyen bir kodla katılınca öğretmenin (bot) açtığı ~18 kişilik sınıf yarışına girilir
+//   ?gorev=dolu  günün görevleri tamamlanmış ama ödülü alınmamış gelir
 import type {
   AnswerResult,
   ClaimResult,
+  ClassReport,
   DailyTasks,
   GameInfo,
   GameResult,
   GameReview,
   GameSnapshot,
   GlobalRow,
-  Kategori,
   MistakeItem,
   MistakeSummary,
   MyStats,
+  OyunModu,
+  OyunSecimi,
   PerformanceStats,
   PlayerState,
   PracticeResult,
@@ -23,7 +30,8 @@ import type {
   ReviewItem,
   ReviewOutcome,
   Secenek,
-  Sinav,
+  Seviye,
+  TopicInfo,
   Unsubscribe,
   XpBreakdown,
 } from '../types'
@@ -35,6 +43,11 @@ import { rankPlayers, remainingMs, scorePoints } from './scoring'
 const SURE_MS = 120_000
 const SORU_SAYISI = 10
 const LOBI_SINIRI = 5
+const SINIF_SINIRI = 30
+const KONU_ESIGI = 10 // konu kartı ≥ 10 aktif soruyla oynanabilir (§3)
+const KARISIK_KONU_SINIRI = 3 // Karışık'ta tercihen aynı konudan en çok 3 soru
+const SEVIYELER: readonly Seviye[] = ['a1', 'a2', 'b1', 'b2']
+const HARFLER: readonly Secenek[] = ['A', 'B', 'C', 'D']
 
 const bekle = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 const ag = () => bekle(60 + Math.random() * 90) // sahte ağ gecikmesi
@@ -64,6 +77,7 @@ function kodNormalle(kod: string): string {
   const govde = temiz.startsWith('QZ') ? temiz.slice(2) : temiz
   return `QZ-${govde}`
 }
+const seviyeMi = (s: unknown): s is Seviye => typeof s === 'string' && (SEVIYELER as readonly string[]).includes(s)
 
 function oku<T>(anahtar: string): T | null {
   try {
@@ -81,18 +95,22 @@ function yaz(anahtar: string, deger: unknown) {
   }
 }
 
-function hizliMi(): boolean {
+/** ?ad=1 bayrağını sekme boyunca hatırlar. */
+function bayrak(ad: string): boolean {
   try {
-    if (new URLSearchParams(location.search).get('hizli') === '1') {
-      sessionStorage.setItem('quizora.mock.hizli', '1')
+    if (new URLSearchParams(location.search).get(ad) === '1') {
+      sessionStorage.setItem(`quizora.mock.${ad}`, '1')
       return true
     }
-    return sessionStorage.getItem('quizora.mock.hizli') === '1'
+    return sessionStorage.getItem(`quizora.mock.${ad}`) === '1'
   } catch {
     return false
   }
 }
-hizliMi() // açılıştaki ?hizli=1 bayrağını sakla
+const hizliMi = () => bayrak('hizli')
+const sinifTestiMi = () => bayrak('sinif')
+hizliMi() // açılıştaki bayrakları sakla
+sinifTestiMi()
 
 // ---------------------------------------------------------------------
 // XP / rütbe (PROJE.md tablosu)
@@ -134,222 +152,235 @@ function istatistik(xp: number, wins: number, gamesPlayed: number): MyStats {
 const SIRA_XP = [30, 15, 8]
 
 // ---------------------------------------------------------------------
-// Soru havuzu — doğru şık her zaman ilk sırada yazılır, oyuna girerken karıştırılır.
+// Soru bankası: seviye → konu → sorular. [metin, doğru, yanlış1, yanlış2, yanlış3, çözüm açıklaması]
+// Doğru şık her zaman ilk yazılır, oyuna girerken karıştırılır. Her seviyede son konu 3 sorulu:
+// konu kartının "Yakında" (oynanamaz, < 10 soru) durumunu göstermek için.
 // ---------------------------------------------------------------------
-type HamSoru = { metin: string; dogru: string; yanlis: string[] }
-type Havuz = Record<string, HamSoru[]>
+type HamSoru = [metin: string, dogru: string, y1: string, y2: string, y3: string, aciklama: string | null]
 
-const YKS: Havuz = {
-  Matematik: [
-    { metin: 'x + 3 = 2x − 5 ise x kaçtır?', dogru: '8', yanlis: ['2', '5', '10', '13'] },
-    { metin: 'Bir sayının %20’si 36 ise bu sayı kaçtır?', dogru: '180', yanlis: ['72', '144', '160', '200'] },
-    { metin: 'f(x) = 2x² − 3 ise f(2) kaçtır?', dogru: '5', yanlis: ['1', '3', '7', '11'] },
-    { metin: 'log₂ 32 ifadesinin değeri kaçtır?', dogru: '5', yanlis: ['4', '6', '8', '16'] },
-    { metin: 'İç açılarının toplamı 720° olan çokgen kaç kenarlıdır?', dogru: '6', yanlis: ['5', '7', '8', '10'] },
-    { metin: '2’den 20’ye kadar olan çift sayıların toplamı kaçtır?', dogru: '110', yanlis: ['100', '105', '120', '210'] },
-  ],
-  Fizik: [
-    { metin: 'Serbest düşmeye bırakılan bir cisim 2 saniye sonra kaç m/s hıza ulaşır? (g = 10 m/s²)', dogru: '20', yanlis: ['5', '10', '40', '200'] },
-    { metin: 'Kuvvetin SI birimi aşağıdakilerden hangisidir?', dogru: 'Newton', yanlis: ['Joule', 'Watt', 'Pascal', 'Volt'] },
-    { metin: 'Direnci 5 Ω olan bir iletkenin uçlarına 20 V gerilim uygulanırsa iletkenden kaç A akım geçer?', dogru: '4', yanlis: ['0,25', '2', '15', '100'] },
-  ],
-  Kimya: [
-    { metin: 'Periyodik tablonun 1A grubundaki metallere ne ad verilir?', dogru: 'Alkali metaller', yanlis: ['Halojenler', 'Soy gazlar', 'Toprak alkali metaller', 'Geçiş metalleri'] },
-    { metin: 'pH değeri 7’den küçük olan bir çözelti için hangisi doğrudur?', dogru: 'Asidiktir', yanlis: ['Baziktir', 'Nötrdür', 'Elektriği hiç iletmez', 'Yalnızca tuz içerir'] },
-    { metin: 'Atom numarası 8 olan elementin sembolü hangisidir?', dogru: 'O', yanlis: ['N', 'C', 'F', 'Ne'] },
-  ],
-  Biyoloji: [
-    { metin: 'Hücrede ATP üretiminin büyük kısmından sorumlu organel hangisidir?', dogru: 'Mitokondri', yanlis: ['Ribozom', 'Golgi cisimciği', 'Lizozom', 'Koful'] },
-    { metin: 'Fotosentez bitki hücresinin hangi organelinde gerçekleşir?', dogru: 'Kloroplast', yanlis: ['Mitokondri', 'Ribozom', 'Çekirdek', 'Lizozom'] },
-    { metin: 'İnsanın vücut (somatik) hücrelerinde kaç kromozom bulunur?', dogru: '46', yanlis: ['23', '44', '48', '92'] },
-  ],
-  Tarih: [
-    { metin: 'Malazgirt Meydan Muharebesi hangi yıl yapılmıştır?', dogru: '1071', yanlis: ['1040', '1176', '1243', '1453'] },
-    { metin: 'İstanbul’u fetheden Osmanlı padişahı kimdir?', dogru: 'Fatih Sultan Mehmet', yanlis: ['Yavuz Sultan Selim', 'Kanuni Sultan Süleyman', 'II. Murad', 'Orhan Bey'] },
-    { metin: 'Türkiye Büyük Millet Meclisi hangi tarihte açılmıştır?', dogru: '23 Nisan 1920', yanlis: ['19 Mayıs 1919', '29 Ekim 1923', '30 Ağustos 1922', '3 Mart 1924'] },
-  ],
-  Coğrafya: [
-    { metin: 'Türkiye sınırları içinde doğup denize dökülen en uzun akarsu hangisidir?', dogru: 'Kızılırmak', yanlis: ['Sakarya', 'Fırat', 'Yeşilırmak', 'Dicle'] },
-    { metin: 'Dünya’nın kendi ekseni etrafında dönmesinin sonucu hangisidir?', dogru: 'Gece ile gündüzün oluşması', yanlis: ['Mevsimlerin oluşması', 'Güneş’in dönencelere dik gelmesi', 'Kutuplarda 6 ay gece yaşanması', 'Gölge boyunun yıl içinde değişmesi'] },
-    { metin: 'Türkiye’nin en yüksek dağı hangisidir?', dogru: 'Ağrı Dağı', yanlis: ['Erciyes', 'Süphan', 'Uludağ', 'Kaçkar'] },
-  ],
-  Felsefe: [
-    { metin: '“Bildiğim tek şey, hiçbir şey bilmediğimdir.” sözü hangi filozofa aittir?', dogru: 'Sokrates', yanlis: ['Platon', 'Aristoteles', 'Descartes', 'Kant'] },
-    { metin: 'Bilginin kaynağını, imkânını ve sınırlarını inceleyen felsefe dalı hangisidir?', dogru: 'Epistemoloji', yanlis: ['Ontoloji', 'Etik', 'Estetik', 'Mantık'] },
-    { metin: '“Düşünüyorum, öyleyse varım.” diyen filozof kimdir?', dogru: 'Descartes', yanlis: ['Locke', 'Hume', 'Spinoza', 'Kant'] },
-  ],
-  'Din Kültürü': [
-    { metin: 'Aşağıdakilerden hangisi İslam’ın beş şartından biri değildir?', dogru: 'Kurban kesmek', yanlis: ['Namaz kılmak', 'Oruç tutmak', 'Zekât vermek', 'Hacca gitmek'] },
-    { metin: 'Kur’an-ı Kerim’in ilk suresi hangisidir?', dogru: 'Fâtiha', yanlis: ['Bakara', 'İhlâs', 'Yâsîn', 'Nâs'] },
-    { metin: 'Hz. Muhammed’in Mekke’den Medine’ye göçüne ne ad verilir?', dogru: 'Hicret', yanlis: ['Miraç', 'Bedir', 'Hudeybiye', 'Veda'] },
-  ],
-  Edebiyat: [
-    { metin: '“Sinekli Bakkal” romanının yazarı kimdir?', dogru: 'Halide Edib Adıvar', yanlis: ['Reşat Nuri Güntekin', 'Yakup Kadri Karaosmanoğlu', 'Peyami Safa', 'Sabahattin Ali'] },
-    { metin: '“Çalıkuşu” romanının yazarı kimdir?', dogru: 'Reşat Nuri Güntekin', yanlis: ['Halide Edib Adıvar', 'Ömer Seyfettin', 'Refik Halit Karay', 'Orhan Kemal'] },
-    { metin: 'Divan şairlerinin şiirlerini bir araya topladıkları esere ne ad verilir?', dogru: 'Divan', yanlis: ['Mesnevi', 'Tezkire', 'Cönk', 'Hamse'] },
-    { metin: 'İstiklal Marşı’nın şairi kimdir?', dogru: 'Mehmet Akif Ersoy', yanlis: ['Namık Kemal', 'Ziya Gökalp', 'Tevfik Fikret', 'Yahya Kemal Beyatlı'] },
-    { metin: 'Türk edebiyatının ilk yerli romanı kabul edilen eser hangisidir?', dogru: 'Taaşşuk-ı Tal’at ve Fitnat', yanlis: ['İntibah', 'Araba Sevdası', 'Eylül', 'Mai ve Siyah'] },
-  ],
-  Türkçe: [
-    { metin: 'Aşağıdaki sözcüklerden hangisinin yazımı yanlıştır?', dogru: 'birşey', yanlis: ['herkes', 'yalnız', 'yanlış', 'şoför'] },
-    { metin: 'Hangi cümlede “kırmak” sözcüğü mecaz anlamda kullanılmıştır?', dogru: 'Sözleriyle annesinin kalbini kırdı.', yanlis: ['Çocuk oynarken bardağı kırdı.', 'Fırtına ağacın dallarını kırdı.', 'Kalemin ucunu kırdı.', 'Cevizleri taşla kırdı.'] },
-  ],
+const BANKA: Record<Seviye, Record<string, HamSoru[]>> = {
+  a1: {
+    'to be': [
+      ['I ___ a student.', 'am', 'is', 'are', 'be', '“I” öznesiyle “to be” fiili “am” olur.'],
+      ['They ___ from Spain.', 'are', 'is', 'am', 'be', '“They” çoğul öznedir; “to be” fiili “are” olur.'],
+      ['My sister ___ 12 years old.', 'is', 'are', 'am', 'has', 'İngilizcede yaş “to be” ile söylenir: she is 12 years old. “Has” kullanılmaz.'],
+      ['___ you hungry?', 'Are', 'Is', 'Am', 'Do', 'Soru cümlesinde “to be” özneden önce gelir: Are you hungry?'],
+      ['He ___ not at home now.', 'is', 'are', 'am', 'does', '“He” ile “is” kullanılır; olumsuzda “not” fiilden sonra gelir: he is not.'],
+      ['We ___ in the same class.', 'are', 'is', 'am', 'be', '“We” çoğul öznedir; “are” kullanılır.'],
+      ['Where ___ my keys?', 'are', 'is', 'am', 'be', '“Keys” çoğuldur, bu yüzden “are”: Where are my keys?'],
+      ['It ___ cold today.', 'is', 'are', 'am', 'be', 'Hava durumu “it” ile anlatılır ve “is” alır: It is cold.'],
+      ['“Is she your teacher?” “Yes, ___.”', 'she is', 'she’s', 'she are', 'is she', 'Olumlu kısa cevaplarda kısaltma kullanılmaz: Yes, she is. (Yes, she’s yanlıştır.)'],
+      ['The books ___ on the table.', 'are', 'is', 'am', 'be', '“The books” çoğul olduğu için “are” kullanılır.'],
+    ],
+    'Present Simple': [
+      ['She ___ to school every day.', 'goes', 'go', 'going', 'gone', '“Every day” geniş zaman ister. Üçüncü tekil şahısta fiil -s/-es alır: she goes.'],
+      ['I ___ coffee in the morning.', 'drink', 'drinks', 'drinking', 'am drink', '“I” ile fiil yalın hâliyle kullanılır: I drink.'],
+      ['My father ___ in a bank.', 'works', 'work', 'working', 'is work', '“My father” üçüncü tekil şahıstır: works.'],
+      ['___ your brother play football?', 'Does', 'Do', 'Is', 'Are', 'Üçüncü tekil şahısla soru “does” ile kurulur ve fiil yalın kalır: Does he play…?'],
+      ['We don’t ___ on Sundays.', 'work', 'works', 'working', 'to work', '“Don’t” sonrasında fiil yalın hâlde kullanılır.'],
+      ['He ___ like fish.', 'doesn’t', 'don’t', 'isn’t', 'not', 'Üçüncü tekil şahısta olumsuz “doesn’t + yalın fiil” ile yapılır.'],
+      ['The shop usually ___ at 9 o’clock.', 'opens', 'open', 'opening', 'is opening', '“Usually” alışkanlık bildirir, geniş zaman kullanılır. “The shop” tekil: opens.'],
+      ['What time ___ you get up?', 'do', 'does', 'are', 'is', '“You” ile geniş zaman sorusu “do” ile kurulur.'],
+      ['Cats ___ milk.', 'like', 'likes', 'liking', 'is like', '“Cats” çoğul öznedir; fiil -s almaz: like.'],
+      ['Tom ___ TV in the evening.', 'watches', 'watch', 'watchs', 'watching', '-ch ile biten fiiller üçüncü tekil şahısta -es alır: watches.'],
+    ],
+    'Vocabulary: Food': [
+      ['Which one is a fruit?', 'banana', 'carrot', 'bread', 'cheese', 'Banana (muz) bir meyvedir. Carrot havuç, bread ekmek, cheese peynir.'],
+      ['Which one is a vegetable?', 'potato', 'apple', 'orange', 'grape', 'Potato (patates) bir sebzedir; diğerleri meyve.'],
+      ['We get ___ from cows.', 'milk', 'juice', 'tea', 'honey', 'İnekten süt (milk) elde edilir.'],
+      ['Bees make ___.', 'honey', 'butter', 'cheese', 'sugar', 'Arılar bal (honey) yapar.'],
+      ['You need ___ to make an omelette.', 'eggs', 'rice', 'bananas', 'fish', 'Omlet yumurtayla (eggs) yapılır.'],
+      ['Which one is a drink?', 'tea', 'bread', 'pasta', 'cake', 'Tea (çay) bir içecektir.'],
+      ['A ___ is a yellow, sour fruit.', 'lemon', 'cherry', 'strawberry', 'watermelon', 'Limon (lemon) sarı ve ekşi bir meyvedir.'],
+      ['The first meal of the day is ___.', 'breakfast', 'lunch', 'dinner', 'dessert', 'Günün ilk öğünü kahvaltıdır: breakfast.'],
+      ['You can make chips from ___.', 'potatoes', 'tomatoes', 'onions', 'apples', 'Patates kızartması (chips) patatesten yapılır.'],
+      ['I’m thirsty. Can I have a glass of ___?', 'water', 'bread', 'rice', 'meat', '“Thirsty” susamış demektir; bir bardak su istenir.'],
+    ],
+    'can / can’t': [
+      ['Fish ___ swim.', 'can', 'can’t', 'cans', 'to can', 'Yetenek “can + yalın fiil” ile anlatılır. “Can” hiçbir zaman -s almaz.'],
+      ['I’m sorry, I ___ come to your party.', 'can’t', 'can', 'cans', 'not can', '“I’m sorry” özür bildirir; gelemiyorum: I can’t come.'],
+      ['___ you speak French?', 'Can', 'Do can', 'Are', 'Does', 'Yetenek sorusu “Can + özne + yalın fiil” ile kurulur.'],
+    ],
+  },
+  a2: {
+    'Past Simple': [
+      ['We ___ to Antalya last summer.', 'went', 'go', 'goes', 'have gone', '“Last summer” geçmişte bitmiş bir zamandır. “Go” düzensizdir: went.'],
+      ['She ___ her homework yesterday.', 'did', 'does', 'do', 'doing', '“Yesterday” geçmiş zaman ister; “do” fiilinin geçmişi “did”.'],
+      ['I ___ a great film last night.', 'saw', 'see', 'seen', 'seed', '“See” düzensiz fiildir: see – saw – seen. Geçmiş zamanda “saw”.'],
+      ['Did you ___ the email?', 'read', 'reads', 'readed', 'reading', '“Did” ile soru kurulunca fiil yalın kalır: Did you read…?'],
+      ['They ___ football after school yesterday.', 'played', 'play', 'plaied', 'playing', '“Play” düzenlidir; sesli + y ile bittiği için -ed alır: played.'],
+      ['He didn’t ___ the bus this morning.', 'catch', 'caught', 'catches', 'catched', '“Didn’t” sonrasında fiil yalın hâlde kullanılır.'],
+      ['Where ___ you yesterday evening?', 'were', 'was', 'did', 'are', '“You” ile “to be” fiilinin geçmişi “were” olur.'],
+      ['My grandparents ___ in a small village 50 years ago.', 'lived', 'live', 'lives', 'living', '“50 years ago” geçmiş zaman ister: lived.'],
+      ['I ___ my keys, so I couldn’t open the door.', 'lost', 'lose', 'losed', 'have lose', '“Lose” düzensizdir: lose – lost – lost.'],
+      ['When ___ the Titanic sink?', 'did', 'was', 'does', 'has', 'Geçmiş zamanda soru “did + özne + yalın fiil” ile kurulur.'],
+    ],
+    'Comparatives & Superlatives': [
+      ['An elephant is ___ than a horse.', 'bigger', 'big', 'biggest', 'more big', 'Tek heceli, sessiz-sesli-sessiz ile biten sıfatlarda son harf ikilenir: big → bigger.'],
+      ['This is the ___ day of the year.', 'hottest', 'hotter', 'most hot', 'hot', '“The … of the year” en üstünlük ister: hot → the hottest.'],
+      ['My bag is ___ than yours.', 'heavier', 'heavyer', 'more heavy', 'heaviest', '-y ile biten sıfatlarda y → i olur: heavy → heavier.'],
+      ['For me, English is ___ than Chinese.', 'easier', 'more easy', 'easiest', 'easyer', 'easy → easier (y → i + er).'],
+      ['This hotel is ___ than the other one.', 'more expensive', 'expensiver', 'most expensive', 'expensive', 'Uzun sıfatlarda karşılaştırma “more + sıfat” ile yapılır.'],
+      ['Everest is the ___ mountain in the world.', 'highest', 'higher', 'most high', 'high', '“The … in the world” en üstünlüktür: the highest.'],
+      ['My cooking is bad, but yours is even ___!', 'worse', 'badder', 'worst', 'more bad', '“Bad” düzensizdir: bad – worse – the worst.'],
+      ['She is the ___ student in our class.', 'best', 'better', 'goodest', 'most good', '“Good” düzensizdir: good – better – the best.'],
+      ['A car is ___ than a bike.', 'faster', 'more fast', 'fastest', 'fast', 'Tek heceli sıfat: fast → faster.'],
+      ['Today is not as ___ as yesterday.', 'cold', 'colder', 'coldest', 'more cold', '“As … as” kalıbında sıfat yalın kullanılır.'],
+    ],
+    'Vocabulary: Travel': [
+      ['You show your ___ at passport control.', 'passport', 'menu', 'receipt', 'wallet', 'Pasaport kontrolünde pasaport (passport) gösterilir.'],
+      ['A hotel room for one person is a ___ room.', 'single', 'double', 'twin', 'family', 'Tek kişilik oda: single room.'],
+      ['The plane ___ at 6:40 and lands at 9:15.', 'takes off', 'takes up', 'gets off', 'puts on', 'Uçağın kalkması “take off”, inmesi “land” ile anlatılır.'],
+      ['You can buy a train ticket at the ___.', 'ticket office', 'runway', 'platform', 'luggage', 'Bilet gişesi: ticket office.'],
+      ['We waited for the train on ___ 3.', 'platform', 'runway', 'check-in', 'customs', 'Tren peronu: platform. Runway uçak pistidir.'],
+      ['A ___ ticket takes you there and back.', 'return', 'single', 'one-way', 'window', 'Gidiş-dönüş bilet: return ticket. Single / one-way yalnız gidiş.'],
+      ['Before a flight, you need to ___ at the airport.', 'check in', 'check out', 'look after', 'get up', 'Uçuştan önce havalimanında “check in” yapılır.'],
+      ['Put your ___ in the overhead locker.', 'hand luggage', 'passport photo', 'seat belt', 'timetable', 'Kabin bagajı (hand luggage) üstteki dolaba konur.'],
+      ['When you leave a hotel, you ___.', 'check out', 'check in', 'book', 'land', 'Otelden ayrılırken “check out” yapılır.'],
+      ['A ___ shows the times of buses or trains.', 'timetable', 'map', 'guidebook', 'receipt', 'Sefer saatleri tarifesi: timetable.'],
+    ],
+    'going to': [
+      ['Look at those clouds! It’s ___ rain.', 'going to', 'will to', 'goes to', 'go to', 'Şu anki bir işarete dayanan tahmin “be going to” ile yapılır.'],
+      ['I ___ visit my aunt this weekend.', '’m going to', 'going to', 'am go to', 'will going to', 'Plan: be + going to + yalın fiil → I’m going to visit.'],
+      ['What ___ you going to do after school?', 'are', 'do', 'will', 'is', '“You” ile “be going to” sorusu “are” ile kurulur.'],
+    ],
+  },
+  b1: {
+    'Present Perfect': [
+      ['I ___ never been to London.', 'have', 'has', 'am', 'was', 'Present Perfect: have/has + V3. “I” ile “have” kullanılır.'],
+      ['She ___ already finished her project.', 'has', 'have', 'is', 'did', '“She” ile “has + V3”; “already” bu zamanla sık kullanılır.'],
+      ['Have you ever ___ sushi?', 'eaten', 'ate', 'eat', 'eating', '“Have … ever” deneyim sorar; fiilin üçüncü hâli gelir: eat – ate – eaten.'],
+      ['We’ve lived here ___ 2015.', 'since', 'for', 'ago', 'from', 'Başlangıç noktası (2015) “since” ile, süre “for” ile verilir.'],
+      ['They’ve known each other ___ ten years.', 'for', 'since', 'ago', 'during', '“Ten years” bir süredir: for ten years.'],
+      ['___ you finished your homework yet?', 'Have', 'Are', 'Has', 'Were', '“You” ile Present Perfect sorusu “Have” ile başlar; “yet” soruda sonda gelir.'],
+      ['My brother has ___ to Paris, so he isn’t here now.', 'gone', 'been', 'went', 'go', '“Has gone” gidip henüz dönmediğini, “has been” gidip döndüğünü anlatır.'],
+      ['This is the best book I ___ ever read.', 'have', 'am', 'did', 'was', '“The best … I have ever …” kalıbı Present Perfect ister.'],
+      ['How long have you ___ in this city?', 'lived', 'live', 'living', 'lives', '“How long have you + V3” ile süre sorulur: lived.'],
+      ['I’ve just ___ a message from Ali.', 'received', 'receive', 'receiving', 'receives', '“Just” ile yeni olmuş bir eylem: have just + V3.'],
+    ],
+    'First & Second Conditional': [
+      ['If it rains tomorrow, we ___ at home.', 'will stay', 'would stay', 'stayed', 'would have stayed', 'Gerçek bir olasılık: If + Present Simple, will + yalın fiil (First Conditional).'],
+      ['If I ___ rich, I would travel around the world.', 'were', 'am', 'will be', 'have been', 'Hayalî durum: If + Past Simple, would + yalın fiil. “To be” için tüm öznelerle “were” tercih edilir.'],
+      ['If she studies hard, she ___ the exam.', 'will pass', 'would pass', 'passed', 'would have passed', 'If + Present Simple → will + yalın fiil.'],
+      ['What would you do if you ___ a lion?', 'saw', 'see', 'will see', 'have seen', '“Would” olan Second Conditional’da if’li kısım Past Simple olur.'],
+      ['If I ___ you, I’d apologise.', 'were', 'am', 'be', 'will be', 'Tavsiye kalıbı: If I were you, I’d …'],
+      ['We’ll miss the bus if we ___ now.', 'don’t leave', 'won’t leave', 'didn’t leave', 'wouldn’t leave', 'If’li kısımda “will” kullanılmaz: if we don’t leave.'],
+      ['If he had more time, he ___ a new language.', 'would learn', 'will learn', 'learns', 'learned', 'If + Past Simple (had) → would + yalın fiil.'],
+      ['I ___ you if I hear any news.', '’ll call', '’d call', 'called', 'would have called', 'If + Present Simple (hear) → will: I’ll call you.'],
+      ['If I won the lottery, I ___ a house by the sea.', 'would buy', 'will buy', 'buy', 'bought', 'If + Past Simple (won) → would + yalın fiil.'],
+      ['Unless you hurry, you ___ late.', 'will be', 'would be', 'are being', 'were', '“Unless” = if … not. First Conditional: will be late.'],
+    ],
+    'Phrasal Verbs': [
+      ['Please ___ your shoes before you come in.', 'take off', 'take on', 'put up', 'get off', '“Take off” giysi çıkarmak demektir.'],
+      ['I need to ___ this word in a dictionary.', 'look up', 'look after', 'give up', 'turn up', '“Look up” sözlükte/kaynakta bir şeye bakmaktır.'],
+      ['She ___ smoking last year.', 'gave up', 'gave in', 'gave out', 'gave away', '“Give up” bir alışkanlığı bırakmaktır.'],
+      ['Can you ___ my cat while I’m on holiday?', 'look after', 'look up', 'look into', 'look out', '“Look after” birine ya da bir şeye bakmak, ilgilenmektir.'],
+      ['The meeting was ___ until next week.', 'put off', 'put on', 'put out', 'put up with', '“Put off” ertelemek demektir.'],
+      ['It’s cold. ___ your coat.', 'Put on', 'Put off', 'Take off', 'Put out', '“Put on” giysi giymektir.'],
+      ['I ___ an old friend at the supermarket yesterday.', 'ran into', 'ran out', 'ran over', 'ran away', '“Run into” biriyle tesadüfen karşılaşmaktır.'],
+      ['We’ve ___ milk. Can you buy some?', 'run out of', 'run into', 'run over', 'run away from', '“Run out of” bir şeyin tükenmesidir.'],
+      ['Please ___ the TV. I’m trying to sleep.', 'turn off', 'turn up', 'turn into', 'turn over', '“Turn off” kapatmak; “turn up” sesi açmaktır.'],
+      ['He ___ late again and missed the start of the film.', 'turned up', 'turned off', 'turned into', 'turned down', '“Turn up” bir yere gelmek, ortaya çıkmaktır.'],
+    ],
+    'Passive (Present / Past)': [
+      ['English ___ in many countries.', 'is spoken', 'speaks', 'is speaking', 'spoke', 'Edilgen geniş zaman: am/is/are + V3. speak – spoke – spoken.'],
+      ['This bridge ___ in 1973.', 'was built', 'built', 'is built', 'was build', 'Geçmişte edilgen: was/were + V3. build – built – built.'],
+      ['The letters ___ every morning.', 'are delivered', 'deliver', 'are deliver', 'delivered', 'Çoğul özne + edilgen geniş zaman: are + V3.'],
+    ],
+  },
+  b2: {
+    'Third Conditional': [
+      ['If I had known, I ___ you.', 'would have told', 'would tell', 'will tell', 'had told', 'Geçmişe dair hayalî durum: If + Past Perfect, would have + V3.'],
+      ['If she ___ harder, she would have passed.', 'had studied', 'studied', 'would study', 'has studied', 'Third Conditional’da if’li kısım Past Perfect olur.'],
+      ['We would have caught the train if we ___ earlier.', 'had left', 'left', 'would leave', 'have left', 'If + Past Perfect: had left.'],
+      ['If it hadn’t rained, we ___ a picnic.', 'would have had', 'would have', 'had had', 'will have', 'Sonuç kısmı “would have + V3”: would have had.'],
+      ['He ___ the accident if he had been more careful.', 'wouldn’t have had', 'won’t have', 'didn’t have', 'hadn’t had', 'Sonuç kısmı olumsuz: wouldn’t have + V3.'],
+      ['If you had asked me, I ___ helped you.', 'would have', 'will have', 'would', 'had', 'would have + V3: would have helped.'],
+      ['If they ___ the map, they wouldn’t have got lost.', 'had taken', 'took', 'would take', 'have taken', 'If + Past Perfect: had taken.'],
+      ['Which sentence is correct?', 'If I had seen him, I would have said hello.', 'If I would have seen him, I would have said hello.', 'If I had seen him, I will have said hello.', 'If I have seen him, I would say hello.', 'If’li kısımda “would” kullanılmaz: If + had + V3, would have + V3.'],
+      ['I wouldn’t have been late if my alarm ___.', 'had gone off', 'went off', 'would go off', 'has gone off', 'If’li kısım Past Perfect: had gone off.'],
+      ['She would have won the race if she ___ fallen.', 'hadn’t', 'didn’t', 'wouldn’t have', 'hasn’t', 'Olumsuz Past Perfect: hadn’t + V3.'],
+    ],
+    'Reported Speech': [
+      ['“I am tired,” she said. → She said that she ___ tired.', 'was', 'is', 'were', 'has been', 'Aktarılan cümlede zaman bir geri kayar: am → was.'],
+      ['“I will call you,” he said. → He said he ___ call me.', 'would', 'will', 'shall', 'can', '“Will” aktarımda “would” olur.'],
+      ['“We have finished,” they said. → They said they ___ finished.', 'had', 'have', 'has', 'were', 'Present Perfect aktarımda Past Perfect olur: have finished → had finished.'],
+      ['“Where do you live?” she asked. → She asked me where I ___.', 'lived', 'do live', 'did I live', 'does live', 'Aktarılan soruda soru düzeni kalkar ve zaman geri kayar: where I lived.'],
+      ['“Don’t touch it,” Mum said. → Mum told me ___ it.', 'not to touch', 'to not touching', 'don’t touch', 'not touch', 'Olumsuz emir: tell someone not to + yalın fiil.'],
+      ['“I saw the film yesterday,” he said. → He said he had seen the film ___.', 'the day before', 'yesterday', 'tomorrow', 'the next day', 'Zaman ifadeleri de değişir: yesterday → the day before.'],
+      ['“Can you help me?” she asked. → She asked if I ___ help her.', 'could', 'can', 'will', 'should', '“Can” aktarımda “could” olur.'],
+      ['He ___ me that he was leaving.', 'told', 'said', 'spoke', 'explained', '“Tell” kişi nesnesi alır (told me); “say” almaz.'],
+      ['“Are you coming?” Ali asked. → Ali asked ___ I was coming.', 'whether', 'that', 'what', 'do', 'Evet/hayır soruları if ya da whether ile aktarılır.'],
+      ['“I’m meeting Sara here,” she said. → She said she was meeting Sara ___.', 'there', 'here', 'this place', 'now', 'Yer ifadesi de değişir: here → there.'],
+    ],
+    'Collocations': [
+      ['Could you ___ me a favour?', 'do', 'make', 'give', 'take', 'Kalıp: do someone a favour.'],
+      ['I need to ___ a decision soon.', 'make', 'do', 'say', 'put', 'Karar vermek: make a decision.'],
+      ['She ___ a mistake in the test.', 'made', 'did', 'took', 'had', 'Hata yapmak: make a mistake.'],
+      ['Let’s ___ a break for ten minutes.', 'take', 'make', 'do', 'put', 'Mola vermek: take a break (have a break da olur).'],
+      ['It was raining ___, so we stayed at home.', 'heavily', 'strongly', 'hardly', 'largely', 'Şiddetli yağmur: rain heavily / heavy rain.'],
+      ['He ___ an effort to be polite.', 'made', 'did', 'took', 'gave', 'Çaba göstermek: make an effort.'],
+      ['I ___ my homework before dinner.', 'do', 'make', 'take', 'put', 'Ödev yapmak: do homework.'],
+      ['There was ___ traffic on the motorway.', 'heavy', 'strong', 'thick', 'hard', 'Yoğun trafik: heavy traffic.'],
+      ['Please ___ attention to the instructions.', 'pay', 'give', 'make', 'take', 'Dikkat etmek: pay attention.'],
+      ['She ___ a promise to help me.', 'made', 'did', 'said', 'told', 'Söz vermek: make a promise.'],
+    ],
+    'wish / if only': [
+      ['I wish I ___ taller.', 'were', 'am', 'will be', 'have been', 'Şimdiki zamana dair dilek: wish + Past Simple (to be için were).'],
+      ['If only I ___ to the party last night.', 'had gone', 'went', 'go', 'would go', 'Geçmişe dair pişmanlık: if only + Past Perfect.'],
+      ['I wish you ___ making that noise!', 'would stop', 'stop', 'will stop', 'stopping', 'Birinin davranışından şikâyet: wish + would + yalın fiil.'],
+    ],
+  },
 }
 
-const LGS: Havuz = {
-  Türkçe: [
-    { metin: 'Aşağıdaki sözcüklerden hangisinin yazımı yanlıştır?', dogru: 'birşey', yanlis: ['herkes', 'yalnız', 'yanlış'] },
-    { metin: '“Ağaç yaşken eğilir.” atasözü hangi anlamda kullanılır?', dogru: 'Eğitim küçük yaşta verilmelidir.', yanlis: ['Ağaçlar genç yaşta budanmalıdır.', 'Zor işler sabırla başarılır.', 'Büyüklere saygı gösterilmelidir.'] },
-    { metin: 'Aşağıdakilerden hangisi eş anlamlı bir sözcük çiftidir?', dogru: 'siyah – kara', yanlis: ['uzun – kısa', 'sıcak – soğuk', 'geniş – dar'] },
-    { metin: 'Hangi cümlede “kırmak” sözcüğü mecaz anlamda kullanılmıştır?', dogru: 'Sözleriyle annesinin kalbini kırdı.', yanlis: ['Çocuk oynarken bardağı kırdı.', 'Fırtına ağacın dallarını kırdı.', 'Kalemin ucunu kırdı.'] },
-    { metin: 'Hangi cümlede soru ekinin yazımı yanlıştır?', dogru: 'Yarın geliyormusun?', yanlis: ['Bunu sen mi yaptın?', 'Ödevini bitirdin mi?', 'Bu kitap senin mi?'] },
-  ],
-  Matematik: [
-    { metin: '2³ × 2² işleminin sonucu kaçtır?', dogru: '32', yanlis: ['10', '16', '64'] },
-    { metin: '√49 + √16 işleminin sonucu kaçtır?', dogru: '11', yanlis: ['9', '13', '65'] },
-    { metin: 'Dik kenarları 6 cm ve 8 cm olan dik üçgenin hipotenüsü kaç cm’dir?', dogru: '10', yanlis: ['7', '12', '14'] },
-    { metin: '3x − 7 = 11 denkleminde x kaçtır?', dogru: '6', yanlis: ['4', '5', '7'] },
-    { metin: 'Bir zar atıldığında üst yüze asal sayı gelme olasılığı kaçtır?', dogru: '1/2', yanlis: ['1/6', '1/3', '2/3'] },
-    { metin: '0,25 ondalık sayısının en sade kesir hâli hangisidir?', dogru: '1/4', yanlis: ['1/2', '2/5', '5/2'] },
-  ],
-  'Fen Bilimleri': [
-    { metin: 'DNA’nın yapısında bulunan şeker hangisidir?', dogru: 'Deoksiriboz', yanlis: ['Riboz', 'Glikoz', 'Fruktoz'] },
-    { metin: 'Mevsimlerin oluşmasının temel nedeni hangisidir?', dogru: 'Dünya’nın eksen eğikliği', yanlis: ['Dünya’nın kendi ekseni etrafında dönmesi', 'Ay’ın Dünya etrafında dolanması', 'Güneş’in kendi ekseni etrafında dönmesi'] },
-    { metin: 'Basıncın SI birimi hangisidir?', dogru: 'Pascal', yanlis: ['Newton', 'Joule', 'Watt'] },
-    { metin: 'Aşağıdakilerden hangisi asidik bir maddedir?', dogru: 'Limon suyu', yanlis: ['Sabunlu su', 'Çamaşır suyu', 'Kireç suyu'] },
-    { metin: 'Periyodik tabloda soy gazlar hangi grupta yer alır?', dogru: '8A', yanlis: ['1A', '2A', '7A'] },
-    { metin: 'Bezelyede sarı tohum (S), yeşil tohuma (s) baskındır. Ss × Ss çaprazlamasında yeşil tohumlu birey oluşma olasılığı nedir?', dogru: '1/4', yanlis: ['0', '1/2', '3/4'] },
-  ],
-  'İnkılap Tarihi': [
-    { metin: 'Mustafa Kemal Samsun’a hangi tarihte çıkmıştır?', dogru: '19 Mayıs 1919', yanlis: ['23 Nisan 1920', '29 Ekim 1923', '30 Ağustos 1922'] },
-    { metin: 'Cumhuriyet hangi tarihte ilan edilmiştir?', dogru: '29 Ekim 1923', yanlis: ['23 Nisan 1920', '19 Mayıs 1919', '3 Mart 1924'] },
-    { metin: 'Kurtuluş Savaşı’nda düzenli ordunun kazandığı ilk zafer hangisidir?', dogru: 'I. İnönü Muharebesi', yanlis: ['Sakarya Meydan Muharebesi', 'Büyük Taarruz', 'Kütahya-Eskişehir Muharebeleri'] },
-  ],
-  'Din Kültürü': [
-    { metin: 'Kur’an-ı Kerim’in ilk suresi hangisidir?', dogru: 'Fâtiha', yanlis: ['Bakara', 'İhlâs', 'Yâsîn'] },
-    { metin: 'Müslümanlar hangi ayda oruç tutar?', dogru: 'Ramazan', yanlis: ['Recep', 'Şaban', 'Muharrem'] },
-    { metin: 'Hz. Muhammed’in Mekke’den Medine’ye göçüne ne ad verilir?', dogru: 'Hicret', yanlis: ['Miraç', 'Bedir', 'Veda'] },
-  ],
-  İngilizce: [
-    { metin: 'Choose the correct option: She ___ to school every day.', dogru: 'goes', yanlis: ['go', 'going', 'gone'] },
-    { metin: 'What is the opposite of “cheap”?', dogru: 'expensive', yanlis: ['easy', 'short', 'quiet'] },
-    { metin: '“I’m really into photography.” This sentence shows that the speaker ___ photography.', dogru: 'is interested in', yanlis: ['hates', 'is bad at', 'has never tried'] },
-  ],
+interface IcSoru { id: string; level: Seviye; topic: string; text: string; options: Partial<Record<Secenek, string>>; dogru: Secenek; aciklama: string | null }
+
+/** Ham soruyu oyuna hazırlar: şıklar karıştırılır, A–D'ye dağıtılır. */
+function soruHazirla(level: Seviye, topic: string, i: number, karis = true): IcSoru {
+  const [text, dogru, y1, y2, y3, aciklama] = BANKA[level][topic][i]
+  const siklar = karis ? karistir([dogru, y1, y2, y3]) : [y1, dogru, y2, y3]
+  const options: Partial<Record<Secenek, string>> = {}
+  HARFLER.forEach((h, j) => (options[h] = siklar[j]))
+  return { id: `mq:${level}|${topic}|${i}`, level, topic, text, options, dogru: HARFLER[siklar.indexOf(dogru)], aciklama }
 }
 
-// Kategori başına ders dağılımı (PROJE.md)
-const DAGILIM: Record<Kategori, Array<[string, number]>> = {
-  sayisal: [['Fizik', 2], ['Kimya', 2], ['Biyoloji', 2], ['Matematik', 4]],
-  esit_agirlik: [['Tarih', 1], ['Coğrafya', 1], ['Felsefe', 1], ['Din Kültürü', 1], ['Matematik', 2], ['Edebiyat', 4]],
-  sozel: [['Edebiyat', 4], ['Tarih', 2], ['Coğrafya', 2], ['Felsefe', 1], ['Din Kültürü', 1]],
-  tyt: [['Türkçe', 1], ['Matematik', 2], ['Kimya', 1], ['Fizik', 1], ['Biyoloji', 1], ['Tarih', 1], ['Coğrafya', 1], ['Felsefe', 1], ['Din Kültürü', 1]],
-  lgs_sozel: [['Türkçe', 4], ['İnkılap Tarihi', 2], ['Din Kültürü', 2], ['İngilizce', 2]],
-  lgs_sayisal: [['Matematik', 5], ['Fen Bilimleri', 5]],
-}
+const konuSorulari = (level: Seviye, topic: string) => BANKA[level][topic].map((_, i) => soruHazirla(level, topic, i))
 
-// Her soru için “Neden doğru?” açıklaması (soru metnine göre)
-const ACIKLAMA: Record<string, string> = {
-  "0,25 ondalık sayısının en sade kesir hâli hangisidir?": "0,25 = 25/100 demektir. Pay ve paydayı 25'e bölünce 1/4 elde edilir; daha fazla sadeleşmez.",
-  "2³ × 2² işleminin sonucu kaçtır?": "Tabanları aynı üslü sayılar çarpılırken üsler toplanır: 2³ × 2² = 2⁵ = 32.",
-  "2’den 20’ye kadar olan çift sayıların toplamı kaçtır?": "2 + 4 + … + 20 = 2 × (1 + 2 + … + 10) = 2 × 55 = 110.",
-  "3x − 7 = 11 denkleminde x kaçtır?": "Her iki tarafa 7 eklenir: 3x = 18. İki taraf 3'e bölünür: x = 6.",
-  "Atom numarası 8 olan elementin sembolü hangisidir?": "Atom numarası 8 olan element oksijendir ve sembolü O'dur. N (7) azot, C (6) karbon, F (9) flordur.",
-  "Aşağıdaki sözcüklerden hangisinin yazımı yanlıştır?": "“Bir şey” her zaman ayrı yazılır. “Herkes, yalnız, yanlış, şoför” TDK yazım kılavuzuna uygundur.",
-  "Aşağıdakilerden hangisi asidik bir maddedir?": "Limon suyu sitrik asit içerir, pH'ı 7'den küçüktür. Sabunlu su, çamaşır suyu ve kireç suyu baziktir.",
-  "Aşağıdakilerden hangisi eş anlamlı bir sözcük çiftidir?": "Siyah ile kara aynı anlamı taşır. Diğer seçeneklerdeki çiftler (uzun – kısa, sıcak – soğuk, geniş – dar) zıt anlamlıdır.",
-  "Aşağıdakilerden hangisi İslam’ın beş şartından biri değildir?": "İslam'ın şartları: kelime-i şehadet, namaz, oruç, zekât ve hac. Kurban kesmek vacip bir ibadettir ama beş şart arasında yer almaz.",
-  "Basıncın SI birimi hangisidir?": "Basınç, birim yüzeye düşen dik kuvvettir (N/m²). Bu birime Pascal (Pa) denir. Newton kuvvetin, Joule enerjinin, Watt gücün birimidir.",
-  "Bezelyede sarı tohum (S), yeşil tohuma (s) baskındır. Ss × Ss çaprazlamasında yeşil tohumlu birey oluşma olasılığı nedir?": "Ss × Ss çaprazlamasında SS, Ss, Ss, ss oluşur. Yeşil tohum yalnızca ss genotipinde görülür: 4'te 1, yani 1/4.",
-  "Bilginin kaynağını, imkânını ve sınırlarını inceleyen felsefe dalı hangisidir?": "Bilgi felsefesine epistemoloji denir. Ontoloji varlığı, etik ahlakı, estetik güzeli, mantık doğru düşünmenin kurallarını inceler.",
-  "Bir sayının %20’si 36 ise bu sayı kaçtır?": "Sayının %20'si, yani 1/5'i 36 ise sayının tamamı 36 × 5 = 180'dir.",
-  "Bir zar atıldığında üst yüze asal sayı gelme olasılığı kaçtır?": "Zardaki asal sayılar 2, 3 ve 5'tir. 6 durumdan 3'ü istenen durumdur: 3/6 = 1/2.",
-  "Choose the correct option: She ___ to school every day.": "“Every day” geniş zaman (Simple Present) ister. Üçüncü tekil şahıs (she) ile fiil -s/-es alır: she goes.",
-  "Cumhuriyet hangi tarihte ilan edilmiştir?": "TBMM 29 Ekim 1923'te anayasada değişiklik yaparak Cumhuriyeti ilan etti; Mustafa Kemal ilk cumhurbaşkanı seçildi.",
-  "DNA’nın yapısında bulunan şeker hangisidir?": "DNA, “deoksiribonükleik asit” demektir; yapısındaki beş karbonlu şeker deoksiribozdur. Riboz RNA'da bulunur.",
-  "Dik kenarları 6 cm ve 8 cm olan dik üçgenin hipotenüsü kaç cm’dir?": "Pisagor bağıntısı: 6² + 8² = 36 + 64 = 100, hipotenüs √100 = 10 cm.",
-  "Direnci 5 Ω olan bir iletkenin uçlarına 20 V gerilim uygulanırsa iletkenden kaç A akım geçer?": "Ohm yasası: I = V / R = 20 V / 5 Ω = 4 A.",
-  "Divan şairlerinin şiirlerini bir araya topladıkları esere ne ad verilir?": "Divan şairleri şiirlerini nazım türlerine göre sıralayarak “divan” adlı eserde toplar. Mesnevi bir nazım şekli, tezkire şair biyografileri kitabıdır.",
-  "Dünya’nın kendi ekseni etrafında dönmesinin sonucu hangisidir?": "Dünya kendi ekseni etrafında 24 saatte döner ve bu dönüş gece ile gündüzü oluşturur. Mevsimler ise eksen eğikliği ve Güneş etrafındaki dolanma ile oluşur.",
-  "Fotosentez bitki hücresinin hangi organelinde gerçekleşir?": "Fotosentez, klorofil pigmentini taşıyan kloroplastlarda gerçekleşir. Mitokondri ise solunumla ATP üretir.",
-  "Hangi cümlede soru ekinin yazımı yanlıştır?": "Soru eki “mi” her zaman ayrı yazılır: “geliyor musun?” olmalıdır. Diğer cümlelerde ek doğru biçimde ayrı yazılmıştır.",
-  "Hangi cümlede “kırmak” sözcüğü mecaz anlamda kullanılmıştır?": "“Kalbini kırmak” birinin gönlünü incitmek anlamındadır, gerçek bir kırılma yoktur. Diğer cümlelerde nesneler gerçekten kırılmıştır.",
-  "Hz. Muhammed’in Mekke’den Medine’ye göçüne ne ad verilir?": "622 yılındaki bu göçe Hicret denir ve Hicri takvimin başlangıcı kabul edilir. Miraç bir yükseliş olayı, Bedir ise bir savaştır.",
-  "Hücrede ATP üretiminin büyük kısmından sorumlu organel hangisidir?": "Oksijenli solunumun büyük bölümü mitokondride gerçekleşir; bu yüzden mitokondri hücrenin enerji santrali olarak bilinir.",
-  "Kurtuluş Savaşı’nda düzenli ordunun kazandığı ilk zafer hangisidir?": "Düzenli ordu ilk zaferini Ocak 1921'de I. İnönü Muharebesi'nde kazandı. Bu zaferle Teşkilat-ı Esasiye kabul edildi ve İstiklal Marşı yazıldı.",
-  "Kur’an-ı Kerim’in ilk suresi hangisidir?": "Mushaf sıralamasında ilk sure Fâtiha'dır; “açan, başlatan” anlamına gelir. Bakara ikinci, Nâs son suredir.",
-  "Kuvvetin SI birimi aşağıdakilerden hangisidir?": "Kuvvet F = m × a ile hesaplanır; 1 kg kütleye 1 m/s² ivme kazandıran kuvvet 1 Newton'dur.",
-  "Malazgirt Meydan Muharebesi hangi yıl yapılmıştır?": "Sultan Alparslan komutasındaki Selçuklular 1071'de Bizans'ı yendi; bu zaferle Anadolu'nun kapıları Türklere açıldı.",
-  "Mevsimlerin oluşmasının temel nedeni hangisidir?": "Dünya'nın ekseni yaklaşık 23,5° eğiktir. Güneş etrafında dolanırken ışınların geliş açısı değişir ve mevsimler oluşur.",
-  "Mustafa Kemal Samsun’a hangi tarihte çıkmıştır?": "Mustafa Kemal 19 Mayıs 1919'da Samsun'a çıktı; bu tarih Millî Mücadele'nin başlangıcı kabul edilir.",
-  "Müslümanlar hangi ayda oruç tutar?": "Oruç, Hicri takvimin dokuzuncu ayı olan Ramazan'da tutulur. Ramazan'ın sonunda Ramazan Bayramı kutlanır.",
-  "Periyodik tabloda soy gazlar hangi grupta yer alır?": "Soy gazlar (He, Ne, Ar…) 8A grubundadır. Son katmanları dolu olduğu için kararlıdırlar ve zor tepkimeye girerler.",
-  "Periyodik tablonun 1A grubundaki metallere ne ad verilir?": "1A grubundaki Li, Na, K gibi elementler alkali metallerdir; suyla tepkimeye girip baz oluştururlar. Halojenler 7A, soy gazlar 8A grubundadır.",
-  "Serbest düşmeye bırakılan bir cisim 2 saniye sonra kaç m/s hıza ulaşır? (g = 10 m/s²)": "Serbest düşmede hız v = g × t ile bulunur: 10 m/s² × 2 s = 20 m/s.",
-  "Türk edebiyatının ilk yerli romanı kabul edilen eser hangisidir?": "Şemsettin Sami'nin 1872'de yayımladığı “Taaşşuk-ı Tal'at ve Fitnat” ilk yerli roman kabul edilir. İntibah ilk edebî roman sayılır.",
-  "Türkiye Büyük Millet Meclisi hangi tarihte açılmıştır?": "TBMM 23 Nisan 1920'de Ankara'da açıldı; bu tarih bugün Ulusal Egemenlik ve Çocuk Bayramı olarak kutlanır.",
-  "Türkiye sınırları içinde doğup denize dökülen en uzun akarsu hangisidir?": "Kızılırmak yaklaşık 1.355 km ile hem doğduğu hem de denize döküldüğü yer Türkiye'de olan en uzun akarsudur; Karadeniz'e dökülür. Fırat ve Dicle denize sınırlarımız dışında ulaşır.",
-  "Türkiye’nin en yüksek dağı hangisidir?": "Ağrı Dağı 5.137 m ile Türkiye'nin en yüksek noktasıdır; volkanik bir dağdır.",
-  "What is the opposite of “cheap”?": "“Cheap” ucuz demektir; zıt anlamlısı “expensive” (pahalı) sözcüğüdür.",
-  "f(x) = 2x² − 3 ise f(2) kaçtır?": "x yerine 2 yazılır: f(2) = 2 × 2² − 3 = 2 × 4 − 3 = 5.",
-  "log₂ 32 ifadesinin değeri kaçtır?": "2'nin kaçıncı kuvveti 32'dir? 2⁵ = 32 olduğundan log₂ 32 = 5.",
-  "pH değeri 7’den küçük olan bir çözelti için hangisi doğrudur?": "pH 7 nötrdür; 7'den küçük değerler asidik, büyük değerler baziktir. Asidik çözeltiler iyon içerdiği için elektriği iletebilir.",
-  "x + 3 = 2x − 5 ise x kaçtır?": "x'li terimler bir tarafa toplanır: 3 + 5 = 2x − x, yani x = 8.",
-  "İnsanın vücut (somatik) hücrelerinde kaç kromozom bulunur?": "İnsanın vücut hücreleri 2n = 46 kromozom taşır. Üreme hücreleri (sperm, yumurta) ise n = 23 kromozomludur.",
-  "İstanbul’u fetheden Osmanlı padişahı kimdir?": "İstanbul 29 Mayıs 1453'te II. Mehmed tarafından fethedildi; bu yüzden “Fatih” unvanıyla anılır.",
-  "İstiklal Marşı’nın şairi kimdir?": "İstiklal Marşı'nı Mehmet Akif Ersoy yazdı; 12 Mart 1921'de TBMM'de kabul edildi.",
-  "İç açılarının toplamı 720° olan çokgen kaç kenarlıdır?": "n kenarlı çokgenin iç açıları toplamı (n − 2) × 180°'dir. (n − 2) × 180 = 720 → n − 2 = 4 → n = 6.",
-  "“Ağaç yaşken eğilir.” atasözü hangi anlamda kullanılır?": "Genç ağaç kolay eğilir, yaşlanınca kırılır. Atasözü, eğitimin ve alışkanlık kazandırmanın küçük yaşta yapılması gerektiğini anlatır.",
-  "“Bildiğim tek şey, hiçbir şey bilmediğimdir.” sözü hangi filozofa aittir?": "Bu söz Sokrates'e aittir; bilgeliğin, bilmediğinin farkında olmakla başladığını vurgular.",
-  "“Düşünüyorum, öyleyse varım.” diyen filozof kimdir?": "“Cogito ergo sum” Descartes'ın sözüdür; şüphe ederken düşünen bir “ben”in var olduğundan emin olur.",
-  "“I’m really into photography.” This sentence shows that the speaker ___ photography.": "“Be into something” bir şeye çok ilgi duymak, sevmek demektir. Yani konuşan kişi fotoğrafçılıkla ilgilidir (is interested in).",
-  "“Sinekli Bakkal” romanının yazarı kimdir?": "Sinekli Bakkal Halide Edib Adıvar'ın romanıdır; önce İngilizce “The Clown and His Daughter” adıyla yayımlandı.",
-  "“Çalıkuşu” romanının yazarı kimdir?": "Çalıkuşu Reşat Nuri Güntekin'in romanıdır; öğretmen Feride'nin Anadolu'daki hayatını anlatır.",
-  "√49 + √16 işleminin sonucu kaçtır?": "√49 = 7 ve √16 = 4'tür; toplamları 7 + 4 = 11. Kökler ayrı ayrı hesaplanır, √65 ile aynı değildir."
-}
-
-interface IcSoru { ders: string; topic: string | null; text: string; options: Partial<Record<Secenek, string>>; dogru: Secenek; aciklama: string | null }
-
-// Konu atamaları: soru metnindeki ayırt edici parça → konu. Atanmayanlar (Din Kültürü, İngilizce, birkaç soru) null.
-const KONU: Array<[string, string]> = [
-  ['x + 3 = 2x', 'Denklemler'], ['%20', 'Yüzde Problemleri'], ['f(x)', 'Fonksiyonlar'], ['log₂', 'Logaritma'], ['İç açılarının', 'Çokgenler'],
-  ['Serbest düşme', 'Kuvvet ve Hareket'], ['Kuvvetin SI', 'Kuvvet ve Hareket'], ['Direnci 5', 'Elektrik'],
-  ['1A grubundaki', 'Periyodik Sistem'], ['pH değeri', 'Asitler ve Bazlar'], ['Atom numarası 8', 'Periyodik Sistem'],
-  ['ATP', 'Hücre'], ['Fotosentez', 'Hücre'], ['kromozom', 'Kalıtım'],
-  ['Malazgirt', 'Türk-İslam Tarihi'], ['fetheden', 'Osmanlı Tarihi'], ['Büyük Millet Meclisi', 'Kurtuluş Savaşı'],
-  ['akarsu', 'Türkiye’nin Fiziki Coğrafyası'], ['ekseni etrafında', 'Dünya’nın Hareketleri'], ['en yüksek dağı', 'Türkiye’nin Fiziki Coğrafyası'],
-  ['Bilginin kaynağını', 'Bilgi Felsefesi'],
-  ['Sinekli Bakkal', 'Cumhuriyet Dönemi Romanı'], ['Çalıkuşu', 'Cumhuriyet Dönemi Romanı'], ['Divan şairlerinin', 'Divan Edebiyatı'], ['ilk yerli romanı', 'Tanzimat Edebiyatı'],
-  ['yazımı yanlıştır', 'Yazım Kuralları'], ['soru ekinin', 'Yazım Kuralları'], ['mecaz anlamda', 'Sözcükte Anlam'], ['Ağaç yaşken', 'Sözcükte Anlam'], ['eş anlamlı', 'Sözcükte Anlam'],
-  ['2³ × 2²', 'Üslü Sayılar'], ['√49', 'Kareköklü İfadeler'], ['hipotenüsü', 'Üçgenler'], ['3x − 7', 'Denklemler'], ['zar atıldığında', 'Olasılık'],
-  ['DNA’nın', 'DNA ve Genetik Kod'], ['Bezelyede', 'DNA ve Genetik Kod'], ['Mevsimlerin', 'Mevsimler ve İklim'], ['Basıncın', 'Basınç'],
-  ['asidik', 'Asitler ve Bazlar'], ['soy gazlar', 'Periyodik Sistem'],
-  ['Samsun’a', 'Millî Uyanış'], ['Kurtuluş Savaşı’nda', 'Millî Mücadele'],
-]
-const konuBul = (metin: string): string | null => KONU.find(([k]) => metin.includes(k))?.[1] ?? null
-
-function sorulariHazirla(kategori: Kategori, sinav: Sinav): IcSoru[] {
-  const havuz = sinav === 'lgs' ? LGS : YKS
-  const ek = sinav === 'lgs' ? ' (LGS)' : kategori === 'tyt' ? ' (TYT)' : ' (AYT)'
-  const harfler: Secenek[] = sinav === 'lgs' ? ['A', 'B', 'C', 'D'] : ['A', 'B', 'C', 'D', 'E']
-  const liste: IcSoru[] = []
-  for (const [ders, adet] of DAGILIM[kategori]) {
-    const kaynak = karistir(havuz[ders] ?? [])
-    for (let i = 0; i < adet && kaynak.length; i++) {
-      const ham = kaynak[i % kaynak.length] // havuz küçükse başa dön
-      const siklar = karistir([ham.dogru, ...ham.yanlis.slice(0, harfler.length - 1)])
-      // LGS 4 şıklı: E anahtarı hiç yok (types.ts: options kısmi)
-      const options: Partial<Record<Secenek, string>> = {}
-      harfler.forEach((h, j) => (options[h] = siklar[j]))
-      liste.push({ ders: ders + ek, topic: konuBul(ham.metin), text: ham.metin, options, dogru: harfler[siklar.indexOf(ham.dogru)], aciklama: ACIKLAMA[ham.metin] ?? null })
-    }
+/** Konu: o konudan 10 rastgele soru. Karışık (topic null): seviyenin tüm sorularından 10, konu başına tercihen ≤ 3. */
+function sorulariSec(sel: OyunSecimi): IcSoru[] {
+  if (!seviyeMi(sel.level)) throw new Error('Geçersiz seviye')
+  if (sel.topic !== null) {
+    const konu = BANKA[sel.level][sel.topic]
+    if (!konu) throw new Error('Geçersiz konu')
+    if (konu.length < KONU_ESIGI) throw new Error('Bu konu için yeterli soru yok')
+    return karistir(konuSorulari(sel.level, sel.topic)).slice(0, SORU_SAYISI)
   }
-  return karistir(liste).slice(0, SORU_SAYISI)
+  const hepsi = karistir(Object.keys(BANKA[sel.level]).flatMap(k => konuSorulari(sel.level, k)))
+  if (hepsi.length < SORU_SAYISI) throw new Error('Bu seviye için yeterli soru yok')
+  const secilen: IcSoru[] = []
+  const sayac = new Map<string, number>()
+  for (const s of hepsi) {
+    if (secilen.length >= SORU_SAYISI) break
+    if ((sayac.get(s.topic) ?? 0) >= KARISIK_KONU_SINIRI) continue
+    secilen.push(s)
+    sayac.set(s.topic, (sayac.get(s.topic) ?? 0) + 1)
+  }
+  // Konu sayısı az kalırsa sınır gevşer (tercihen ≤ 3)
+  for (const s of hepsi) if (secilen.length < SORU_SAYISI && !secilen.includes(s)) secilen.push(s)
+  return karistir(secilen)
+}
+
+function konular(level: Seviye): TopicInfo[] {
+  return Object.entries(BANKA[level]).map(([topic, l]) => ({ topic, questionCount: l.length, playable: l.length >= KONU_ESIGI }))
 }
 
 // ---------------------------------------------------------------------
 // Botlar
 // ---------------------------------------------------------------------
-const BOT_ADLARI = ['Elif', 'Kerem', 'Zeynep', 'Mert', 'Ada', 'Emir', 'Defne', 'Yusuf', 'Nehir', 'Arda', 'Ecrin', 'Baran']
+const BOT_ADLARI = [
+  'Elif', 'Kerem', 'Zeynep', 'Mert', 'Ada', 'Emir', 'Defne', 'Yusuf', 'Nehir', 'Arda', 'Ecrin', 'Baran', 'Ela', 'Kaan', 'Asya', 'Deniz',
+  'Ömer', 'Duru', 'Can', 'Lina', 'Eymen', 'Mira', 'Aras', 'Nil', 'Efe', 'Su', 'Alp', 'Ceren', 'Batu', 'İpek', 'Tuna', 'Yağmur',
+]
 interface Bot { id: string; ad: string; avatarKey: string; xp: number; wins: number; gamesPlayed: number }
 const botlar = new Map<string, Bot>()
 function botUret(haric: Set<string>): Bot {
@@ -398,13 +429,13 @@ function benimStat(): Stat {
 }
 
 // ---------------------------------------------------------------------
-// Günlük görevler (bellekte; tanımlar 0012_gunluk_gorevler.sql ile aynı). Günün 3 görevi İstanbul
-// tarihine göre deterministik; ilerleme o günün bitmiş mock yarışlarından ve defterde doğru çözülen
-// sorulardan sayılır. ?gorev=dolu → görevler tamamlanmış ama alınmamış gelir (test).
+// Günlük görevler (bellekte; PROJE §7). Günün 3 görevi İstanbul tarihine göre deterministik;
+// ilerleme o günün bitmiş mock yarışlarından ve defterde doğru çözülen sorulardan sayılır.
 // ---------------------------------------------------------------------
-type GorevId = 'math10' | 'win1' | 'correct5' | 'friends2' | 'notebook3' | 'acc70' | 'quick1' | 'games3'
+type GorevId = 'topics2' | 'class1' | 'win1' | 'correct5' | 'friends2' | 'notebook3' | 'acc70' | 'quick1' | 'games3'
 const GOREV_HAVUZ: ReadonlyArray<{ id: GorevId; title: string; target: number; xp: number }> = [
-  { id: 'math10', title: '10 Matematik sorusu çöz', target: 10, xp: 30 },
+  { id: 'topics2', title: 'Bugün 2 farklı konuda yarış', target: 2, xp: 30 },
+  { id: 'class1', title: 'Bir sınıf yarışında cevap ver', target: 1, xp: 30 },
   { id: 'win1', title: '1 yarışma kazan', target: 1, xp: 40 },
   { id: 'correct5', title: '5 doğru cevap ver', target: 5, xp: 20 },
   { id: 'friends2', title: '2 arkadaşınla yarış (3+ kişilik)', target: 1, xp: 30 },
@@ -438,13 +469,13 @@ try {
 } catch {
   /* yok say */
 }
-let gorevDurum: { gun: string; ilerleme: Record<string, number>; alinan: Set<string> } | null = null
+let gorevDurum: { gun: string; ilerleme: Record<string, number>; alinan: Set<string>; konular: Set<string> } | null = null
 function gorevGuncel() {
   const gun = istGunu()
   if (!gorevDurum || gorevDurum.gun !== gun) {
     const ilerleme: Record<string, number> = {}
     for (const id of gununGorevleri(gun)) ilerleme[id] = gorevDoluIstendi ? GOREV_HAVUZ.find(g => g.id === id)!.target : 0
-    gorevDurum = { gun, ilerleme, alinan: new Set() }
+    gorevDurum = { gun, ilerleme, alinan: new Set(), konular: new Set() }
   }
   return gorevDurum
 }
@@ -466,17 +497,23 @@ function gorevGorunum(): DailyTasks {
     bonus: { xp: GOREV_BONUS_XP, completed: tasks.every(t => t.claimed), claimed: d.alinan.has('bonus') },
   }
 }
-interface YarisOzeti { matematik: number; cevaplanan: number; dogru: number; kazandi: boolean; oyuncu: number; herkeseAcik: boolean }
+interface YarisOzeti { cevaplanan: number; dogru: number; kazandi: boolean; oyuncu: number; herkeseAcik: boolean; sinif: boolean; konu: string }
 /** Bitmiş yarıştan görev ilerlemesi (en az 1 soru cevaplanmış yarışlar). */
 function gorevYarisBitti(o: YarisOzeti) {
   if (o.cevaplanan < 1) return
   gorevIlerlet('games3', 1)
   gorevIlerlet('correct5', o.dogru)
-  gorevIlerlet('math10', o.matematik)
   if (o.kazandi) gorevIlerlet('win1', 1)
   if (o.cevaplanan >= 5 && o.dogru / o.cevaplanan >= 0.7) gorevIlerlet('acc70', 1)
   if (o.herkeseAcik) gorevIlerlet('quick1', 1)
-  if (o.oyuncu >= 3) gorevIlerlet('friends2', 1)
+  if (o.oyuncu >= 3 && !o.sinif) gorevIlerlet('friends2', 1)
+  if (o.sinif) gorevIlerlet('class1', 1)
+  // topics2: bugün yarışılan farklı konular (Karışık da bir konu sayılır)
+  const d = gorevGuncel()
+  if (!d.konular.has(o.konu)) {
+    d.konular.add(o.konu)
+    gorevIlerlet('topics2', 1)
+  }
 }
 
 function fotoKucult(dosya: File): Promise<string> {
@@ -524,7 +561,8 @@ interface IcOyuncu {
 }
 interface IcOyun {
   info: GameInfo
-  oyuncular: IcOyuncu[]
+  oyuncular: IcOyuncu[] // sınıf modunda öğretmen (host) burada DEĞİL
+  cikarilanlar: Set<string>
   sorular: IcSoru[]
   dinleyiciler: Set<(s: GameSnapshot) => void>
   zamanlayicilar: number[]
@@ -579,7 +617,7 @@ function oyuncuEkle(g: IcOyun, o: Omit<IcOyuncu, 'score' | 'currentQ' | 'correct
   g.oyuncular.push({ ...o, score: 0, currentQ: 0, correctCount: 0, wrongCount: 0, finished: false, totalTimeMs: 0, qStartedAt: null, cevaplar: new Map() })
 }
 function botEkle(g: IcOyun) {
-  if (g.info.status !== 'lobby' || g.oyuncular.length >= LOBI_SINIRI) return
+  if (g.info.status !== 'lobby' || g.oyuncular.length >= g.info.maxPlayers) return
   // Sunucudaki quick_join gibi: geri sayımın bitmesine 4 sn'den az kalan lobiye yeni oyuncu girmez
   if (g.info.isPublic && g.info.autoStartAt && Date.parse(g.info.autoStartAt) <= Date.now() + 4000) return
   const b = botUret(new Set(g.oyuncular.map(o => o.ad)))
@@ -597,7 +635,7 @@ function otoBaslatGuncelle(g: IcOyun) {
   if (!g.info.isPublic) return
   const n = g.oyuncular.length
   if (n < 2) g.info.autoStartAt = null
-  else if (n >= LOBI_SINIRI) g.info.autoStartAt = new Date().toISOString()
+  else if (n >= g.info.maxPlayers) g.info.autoStartAt = new Date().toISOString()
   else if (n === 2 && !g.info.autoStartAt) g.info.autoStartAt = new Date(Date.now() + 10_000).toISOString()
 }
 
@@ -609,15 +647,20 @@ function oyunuSil(g: IcOyun) {
   oyunlar.delete(g.info.id)
   kodlar.delete(g.info.code)
 }
-function yeniOyun(kategori: Kategori, hostId: string, kod = kodUret()): IcOyun {
+function yeniOyun(sel: OyunSecimi, hostId: string, ayar: { mod?: OyunModu; kod?: string; speedupEnabled?: boolean } = {}): IcOyun {
+  const sorular = sorulariSec(sel) // geçersiz seviye/konu ya da az soru: oyun açılmadan hata
+  let kod = ayar.kod ?? kodUret()
   while (kodlar.has(kod)) kod = kodUret()
-  const sinav: Sinav = kategori.startsWith('lgs_') ? 'lgs' : 'yks'
+  const mod = ayar.mod ?? 'normal'
   const g: IcOyun = {
     info: {
       id: kimlik(),
       code: kod,
-      kategori,
-      sinav,
+      level: sel.level,
+      topic: sel.topic,
+      mode: mod,
+      maxPlayers: mod === 'class' ? SINIF_SINIRI : LOBI_SINIRI,
+      speedupEnabled: ayar.speedupEnabled ?? true,
       status: 'lobby',
       hostId,
       speedupBy: null,
@@ -630,7 +673,8 @@ function yeniOyun(kategori: Kategori, hostId: string, kod = kodUret()): IcOyun {
       autoStartAt: null,
     },
     oyuncular: [],
-    sorular: sorulariHazirla(kategori, sinav),
+    cikarilanlar: new Set(),
+    sorular,
     dinleyiciler: new Set(),
     zamanlayicilar: [],
     saat: null,
@@ -646,10 +690,12 @@ function benOyuncuyum(g: IcOyun): IcOyuncu {
   if (!ben) throw new Error('Bu oyuna erişimin yok')
   return ben
 }
+/** Sınıf modunda öğretmen oyuncu değildir ama oyunun üyesidir (is_member host'u da sayar). */
+const benHostum = (g: IcOyun) => g.info.hostId === benimId()
 
-/** İlk bitiren 2× modu başlatır: kalan süre o andan itibaren iki kat hızlı akar. */
+/** İlk bitiren 2× modu başlatır: kalan süre o andan itibaren iki kat hızlı akar. Öğretmen kapattıysa olmaz. */
 function hizlandir(g: IcOyun, kimId: string, simdi: number): boolean {
-  if (g.info.speedupAt) return false
+  if (g.info.speedupAt || !g.info.speedupEnabled) return false
   g.info.speedupRemainingMs = remainingMs(g.info, simdi)
   g.info.speedupAt = new Date(simdi).toISOString()
   g.info.speedupBy = kimId
@@ -676,14 +722,18 @@ function cevapKaydet(g: IcOyun, o: IcOyuncu, secenek: Secenek | null, sureMs: nu
   return { cevap, hizlandi }
 }
 
+/** Bot isabeti seviyeyle düşer (A1 kolay, B2 zor). */
+const BOT_ISABET: Record<Seviye, number> = { a1: 0.78, a2: 0.7, b1: 0.62, b2: 0.55 }
+
 function botCevaplat(g: IcOyun, o: IcOyuncu) {
   const gecikme = hizliMi() ? rastgele(500, 2000) : rastgele(3000, 12000)
   zamanla(g, gecikme, () => {
     if (g.info.status !== 'playing' || o.finished) return
     if (remainingMs(g.info, Date.now()) <= 0) return
     const soru = g.sorular[o.currentQ]
-    const harfler = (Object.keys(soru.options) as Secenek[]).filter(h => soru.options[h])
-    const secenek = Math.random() < 0.65 ? soru.dogru : sec(harfler.filter(h => h !== soru.dogru))
+    const harfler = HARFLER.filter(h => soru.options[h])
+    const r = Math.random()
+    const secenek = r < BOT_ISABET[g.info.level] ? soru.dogru : r < 0.94 ? sec(harfler.filter(h => h !== soru.dogru)) : null
     cevapKaydet(g, o, secenek, gecikme)
     yayinla(g)
     bitisKontrol(g)
@@ -694,7 +744,7 @@ function botCevaplat(g: IcOyun, o: IcOyuncu) {
 function bitisKontrol(g: IcOyun) {
   if (g.info.status !== 'playing') return
   const kalan = remainingMs(g.info, Date.now())
-  const herkesBitti = g.oyuncular.every(o => o.finished)
+  const herkesBitti = g.oyuncular.every(o => o.finished) // öğretmen dahil değil
   if (kalan <= 0 || herkesBitti) sonlandir(g)
 }
 
@@ -706,38 +756,25 @@ interface DefterKaydi { item: MistakeItem; dogru: Secenek; aciklama: string | nu
 const defter = new Map<string, DefterKaydi>()
 const defterOyun = new Map<string, number>() // gameId → bu yarıştan deftere giren soru sayısı
 const SAAT_MS = 3_600_000
-const soruKimligi = (ders: string, text: string) => `mq:${ders}|${text}`
 
-function ornekKayit(
-  exam: Sinav, subject: string, topic: string | null, text: string, options: Partial<Record<Secenek, string>>, dogru: Secenek,
-  lastAnswer: Secenek | null, wrongCount: number, onceMs: number, aciklama: string | null,
-) {
-  const questionId = soruKimligi(subject, text)
-  defter.set(questionId, {
-    item: { questionId, exam, subject, topic, text, imageUrl: null, options, lastAnswer, wrongCount, lastWrongAt: new Date(Date.now() - onceMs).toISOString() },
-    dogru, aciklama, cozuldu: false,
+/** Bankadaki bir soruyu deftere örnek kayıt olarak yazar (şık sırası sabit: B doğru). */
+function ornekKayit(level: Seviye, topic: string, i: number, lastAnswer: Secenek | null, wrongCount: number, onceMs: number, aciklamaYok = false) {
+  const s = soruHazirla(level, topic, i, false)
+  defter.set(s.id, {
+    item: { questionId: s.id, level, topic, text: s.text, imageUrl: null, options: s.options, lastAnswer, wrongCount, lastWrongAt: new Date(Date.now() - onceMs).toISOString() },
+    dogru: s.dogru,
+    aciklama: aciklamaYok ? null : s.aciklama,
+    cozuldu: false,
   })
 }
-ornekKayit('yks', 'Matematik (TYT)', 'Denklemler', 'x² − 5x + 6 = 0 denkleminin kökleri toplamı kaçtır?',
-  { A: '2', B: '3', C: '5', D: '6', E: '−5' }, 'C', 'D', 3, 2 * 24 * SAAT_MS,
-  'Kökler toplamı −b/a = −(−5)/1 = 5. Kökler 2 ve 3 olduğundan toplam 5.')
-ornekKayit('yks', 'Matematik (AYT)', 'Logaritma', 'log₂ 32 ifadesinin değeri kaçtır?',
-  { A: '4', B: '5', C: '6', D: '8', E: '16' }, 'B', null, 1, 5 * SAAT_MS, '2⁵ = 32 olduğundan log₂ 32 = 5.')
-ornekKayit('yks', 'Fizik (AYT)', 'Kuvvet ve Hareket', 'Sürtünmesiz yatay düzlemde duran 2 kg kütleli cisme 10 N büyüklüğünde yatay kuvvet uygulanıyor. Cismin ivmesi kaç m/s² olur?',
-  { A: '2', B: '4', C: '5', D: '10', E: '20' }, 'C', 'A', 2, 26 * SAAT_MS, 'Newton’un ikinci yasası: F = m·a → a = 10 / 2 = 5 m/s².')
-ornekKayit('yks', 'Tarih (TYT)', 'Osmanlı Tarihi', 'Osmanlı Devleti’nde ilk düzenli ordu hangi padişah döneminde kurulmuştur?',
-  { A: 'Osman Bey', B: 'Orhan Bey', C: 'I. Murat', D: 'Yıldırım Bayezid', E: 'Fatih Sultan Mehmet' }, 'B', 'C', 1, 3 * 24 * SAAT_MS,
-  null) // bilerek boş: "açıklama henüz yok" durumu
-ornekKayit('yks', 'Edebiyat (AYT)', null, '“Sefiller” romanının yazarı kimdir?',
-  { A: 'Honoré de Balzac', B: 'Victor Hugo', C: 'Gustave Flaubert', D: 'Émile Zola', E: 'Stendhal' }, 'B', 'A', 1, 6 * 24 * SAAT_MS,
-  'Sefiller (Les Misérables), Victor Hugo’nun 1862’de yayımlanan romanıdır.')
-ornekKayit('yks', 'Kimya (TYT)', 'Mol Kavramı', 'Suyun (H₂O) mol kütlesi kaç g/mol’dür? (H: 1, O: 16)',
-  { A: '16', B: '17', C: '18', D: '20', E: '34' }, 'C', 'E', 1, 2 * SAAT_MS, '2 · 1 + 16 = 18 g/mol.')
-ornekKayit('lgs', 'Matematik (LGS)', 'Kareköklü İfadeler', '√49 + √16 işleminin sonucu kaçtır?',
-  { A: '9', B: '11', C: '13', D: '65' }, 'B', 'C', 2, 4 * 24 * SAAT_MS, '√49 = 7 ve √16 = 4; 7 + 4 = 11.')
-ornekKayit('lgs', 'Fen Bilimleri (LGS)', null, 'Bir besin zincirinde aşağıdakilerden hangisi üretici konumundadır?',
-  { A: 'Tavşan', B: 'Kartal', C: 'Ot', D: 'Mantar' }, 'C', null, 1, 24 * SAAT_MS,
-  'Üreticiler fotosentezle kendi besinini üretir; ot bir üreticidir. Mantar ayrıştırıcıdır.')
+ornekKayit('a1', 'to be', 8, 'A', 2, 2 * 24 * SAAT_MS)
+ornekKayit('a1', 'Present Simple', 5, 'C', 1, 5 * SAAT_MS)
+ornekKayit('a2', 'Past Simple', 8, null, 1, 26 * SAAT_MS)
+ornekKayit('a2', 'Comparatives & Superlatives', 6, 'D', 3, 3 * 24 * SAAT_MS)
+ornekKayit('b1', 'Present Perfect', 6, 'A', 2, 4 * 24 * SAAT_MS)
+ornekKayit('b1', 'Phrasal Verbs', 7, 'C', 1, 2 * SAAT_MS, true) // bilerek açıklamasız: "açıklama henüz yok" durumu
+ornekKayit('b2', 'Reported Speech', 4, 'A', 1, 6 * 24 * SAAT_MS)
+ornekKayit('b2', 'Collocations', 3, null, 1, 24 * SAAT_MS)
 
 /** finish_game gibi: yarış başına bir kez. Hiç görülmeyen (süre bittiği için açılmayan) sorular girmez. */
 function defteriYaz(g: IcOyun) {
@@ -750,8 +787,7 @@ function defteriYaz(g: IcOyun) {
     const c = ben.cevaplar.get(i)
     const gordu = c !== undefined || (i === ben.currentQ && ben.qStartedAt !== null)
     if (!gordu) return
-    const id = soruKimligi(s.ders, s.text)
-    const k = defter.get(id)
+    const k = defter.get(s.id)
     if (c?.dogru) {
       if (k) k.cozuldu = true // yarışta doğru yapınca defterden de çözülür
       return
@@ -768,8 +804,8 @@ function defteriYaz(g: IcOyun) {
       k.aciklama = s.aciklama ?? k.aciklama
       k.cozuldu = false
     } else {
-      defter.set(id, {
-        item: { questionId: id, exam: g.info.sinav, subject: s.ders, topic: s.topic, text: s.text, imageUrl: null, options: { ...s.options }, lastAnswer, wrongCount: 1, lastWrongAt: simdi },
+      defter.set(s.id, {
+        item: { questionId: s.id, level: s.level, topic: s.topic, text: s.text, imageUrl: null, options: { ...s.options }, lastAnswer, wrongCount: 1, lastWrongAt: simdi },
         dogru: s.dogru,
         aciklama: s.aciklama,
         cozuldu: false,
@@ -783,93 +819,81 @@ const defterAcik = () => [...defter.values()].filter(k => !k.cozuldu)
 // ---------------------------------------------------------------------
 // Akıllı analiz / Performansım (sabit örnek veri; tanımlar 0011_akilli_analiz.sql ile aynı):
 // answered = correct + wrong (boşlar ayrı), accuracy 0-100 bir ondalık, lowSample = answered < 3,
-// byTopic: önce yeterli örnekliler (doğruluk artan), sonra lowSample; bySubject en çok çözülen önce;
+// byTopic: önce yeterli örnekliler (doğruluk artan), sonra lowSample; byLevel en çok çözülen önce;
 // daily her zaman son 7 gün; streakDays filtrelerden bağımsız.
 // ---------------------------------------------------------------------
-type PerfHam = [subject: string, topic: string, correct: number, wrong: number, blank: number]
-const PERF_KONU: Record<Sinav, PerfHam[]> = {
-  yks: [
-    ['Matematik (AYT)', 'Türev', 9, 5, 1],
-    ['Matematik (AYT)', 'Logaritma', 4, 6, 2],
-    ['Matematik (AYT)', 'Fonksiyonlar', 10, 2, 0],
-    ['Fizik (AYT)', 'Kuvvet ve Hareket', 3, 6, 2],
-    ['Fizik (AYT)', 'Elektrik', 3, 3, 1],
-    ['Fizik (AYT)', 'Optik', 1, 1, 0],
-    ['Kimya (TYT)', 'Mol Kavramı', 6, 2, 1],
-    ['Kimya (TYT)', 'Asitler ve Bazlar', 6, 1, 0],
-    ['Türkçe (TYT)', 'Sözcükte Anlam', 9, 6, 2],
-    ['Tarih (TYT)', 'Osmanlı Tarihi', 2, 0, 0],
-  ],
-  lgs: [
-    ['Matematik (LGS)', 'Üslü Sayılar', 7, 3, 1],
-    ['Matematik (LGS)', 'Kareköklü İfadeler', 3, 5, 2],
-    ['Fen Bilimleri (LGS)', 'DNA ve Genetik Kod', 6, 3, 0],
-    ['Fen Bilimleri (LGS)', 'Basınç', 2, 4, 1],
-    ['Türkçe (LGS)', 'Sözcükte Anlam', 8, 4, 1],
-  ],
+type PerfHam = [topic: string, correct: number, wrong: number, blank: number]
+const PERF_KONU: Record<Seviye, PerfHam[]> = {
+  a1: [['to be', 12, 1, 0], ['Present Simple', 9, 4, 1], ['Vocabulary: Food', 8, 2, 1]],
+  a2: [['Past Simple', 7, 5, 1], ['Comparatives & Superlatives', 6, 2, 0], ['Vocabulary: Travel', 3, 5, 2]],
+  b1: [['Present Perfect', 4, 6, 2], ['Phrasal Verbs', 3, 4, 1], ['First & Second Conditional', 1, 1, 0]],
+  b2: [],
 }
-const PERF_SURE: Record<string, number> = {
-  'Matematik (AYT)': 9800, 'Fizik (AYT)': 8700, 'Kimya (TYT)': 6900, 'Türkçe (TYT)': 7400, 'Tarih (TYT)': 5200,
-  'Matematik (LGS)': 8300, 'Fen Bilimleri (LGS)': 6600, 'Türkçe (LGS)': 7100,
-}
+const PERF_SURE: Record<Seviye, number> = { a1: 5600, a2: 7200, b1: 9100, b2: 10400 }
 /** Son 7 gün (eskiden yeniye): inişli çıkışlı; 2. gün boş → seri 5 gün. */
-const PERF_GUN: Record<Sinav, number[]> = { yks: [0.12, 0, 0.14, 0.21, 0.08, 0.17, 0.28], lgs: [0, 0, 0.2, 0.25, 0, 0.25, 0.3] }
-const PERF_ISABET = [0.55, 0, 0.62, 0.7, 0.5, 0.68, 0.74]
+const PERF_GUN: Record<Seviye, number[]> = {
+  a1: [0.15, 0, 0.12, 0.2, 0.1, 0.18, 0.25],
+  a2: [0.1, 0, 0.2, 0.15, 0.1, 0.2, 0.25],
+  b1: [0, 0, 0.2, 0.25, 0, 0.25, 0.3],
+  b2: [0, 0, 0, 0, 0, 0, 0],
+}
+const PERF_ISABET = [0.6, 0, 0.64, 0.7, 0.55, 0.68, 0.74]
 const oran1 = (d: number, t: number) => (t ? Math.round((1000 * d) / t) / 10 : 0)
 function istanbulGunu(onceGun: number): string {
   // Europe/Istanbul = UTC+3 (yaz saati yok)
   const d = new Date(Date.now() + 3 * SAAT_MS - onceGun * 24 * SAAT_MS)
   return d.toISOString().slice(0, 10)
 }
-function performansHesapla(exams: Sinav[], days: number): PerformanceStats {
+function performansHesapla(levels: readonly Seviye[], days: number): PerformanceStats {
   const kat = days <= 7 ? 1 : days <= 30 ? 3 : 6
-  const byTopic = exams.flatMap(exam =>
-    PERF_KONU[exam].map(([subject, topic, c, w]) => {
+  const byTopic = levels.flatMap(level =>
+    PERF_KONU[level].map(([topic, c, w]) => {
       const az = c + w < 3 // az örnekli konular pencereyle büyümez (örnek veri: lowSample kalsın)
       const correct = az ? c : c * kat
       const answered = az ? c + w : (c + w) * kat
-      return { exam, subject, topic, answered, correct, accuracy: oran1(correct, answered), lowSample: answered < 3 }
+      return { level, topic, answered, correct, accuracy: oran1(correct, answered), lowSample: answered < 3 }
     }),
   )
-  byTopic.sort((a, b) => Number(a.lowSample) - Number(b.lowSample) || a.accuracy - b.accuracy || a.topic.localeCompare(b.topic, 'tr'))
-  const dersler = new Map<string, PerformanceStats['bySubject'][number]>()
-  for (const t of byTopic) {
-    const d = dersler.get(t.subject) ?? { exam: t.exam, subject: t.subject, answered: 0, correct: 0, accuracy: 0, avgTimeMs: PERF_SURE[t.subject] ?? 8000 }
-    d.answered += t.answered
-    d.correct += t.correct
-    dersler.set(t.subject, d)
-  }
-  const bySubject = [...dersler.values()].map(d => ({ ...d, accuracy: oran1(d.correct, d.answered) })).sort((a, b) => b.answered - a.answered)
-  const answered = bySubject.reduce((t, d) => t + d.answered, 0)
-  const correct = bySubject.reduce((t, d) => t + d.correct, 0)
-  const blank = exams.flatMap(e => PERF_KONU[e]).reduce((t, [, , , , b]) => t + b * kat, 0)
-  const avgTimeMs = answered ? Math.round(bySubject.reduce((t, d) => t + d.avgTimeMs * d.answered, 0) / answered) : 0
+  byTopic.sort((a, b) => Number(a.lowSample) - Number(b.lowSample) || a.accuracy - b.accuracy || a.topic.localeCompare(b.topic, 'en'))
+  const byLevel = levels
+    .map(level => {
+      const l = byTopic.filter(t => t.level === level)
+      const answered = l.reduce((t, k) => t + k.answered, 0)
+      const correct = l.reduce((t, k) => t + k.correct, 0)
+      return { level, answered, correct, accuracy: oran1(correct, answered), avgTimeMs: PERF_SURE[level] }
+    })
+    .filter(d => d.answered > 0)
+    .sort((a, b) => b.answered - a.answered)
+  const answered = byLevel.reduce((t, d) => t + d.answered, 0)
+  const correct = byLevel.reduce((t, d) => t + d.correct, 0)
+  const blank = levels.flatMap(l => PERF_KONU[l]).reduce((t, [, , , b]) => t + b * kat, 0)
+  const avgTimeMs = answered ? Math.round(byLevel.reduce((t, d) => t + d.avgTimeMs * d.answered, 0) / answered) : 0
 
-  const haftalik = (e: Sinav) => PERF_KONU[e].reduce((t, [, , c, w, b]) => t + c + w + b, 0)
+  const haftalik = (l: Seviye) => PERF_KONU[l].reduce((t, [, c, w, b]) => t + c + w + b, 0)
   const daily = Array.from({ length: 7 }, (_, i) => {
     let a = 0
     let c = 0
-    for (const e of exams) {
-      const n = Math.round(haftalik(e) * PERF_GUN[e][i])
+    for (const l of levels) {
+      const n = Math.round(haftalik(l) * PERF_GUN[l][i])
       a += n
       c += Math.min(n, Math.round(n * PERF_ISABET[i]))
     }
     return { date: istanbulGunu(6 - i), answered: a, correct: c }
   })
-  // Seri filtrelerden bağımsız: iki sınavın günleri birlikte
+  // Seri filtrelerden bağımsız: tüm seviyelerin günleri birlikte
   let streakDays = 0
-  for (let i = 6; i >= 0 && (PERF_GUN.yks[i] > 0 || PERF_GUN.lgs[i] > 0); i--) streakDays++
+  for (let i = 6; i >= 0 && SEVIYELER.some(l => PERF_GUN[l][i] > 0); i--) streakDays++
 
   return {
     totals: { games: Math.max(1, Math.round((answered + blank) / 10)), answered, correct, wrong: answered - correct, blank, avgTimeMs, accuracy: oran1(correct, answered) },
-    bySubject,
+    byLevel,
     byTopic,
     daily,
     streakDays,
   }
 }
 
-/** Yarışı kapatır: sıralama + XP bir kez hesaplanır (finish_game ile aynı kurallar). */
+/** Yarışı kapatır: sıralama + XP bir kez hesaplanır (finish_game ile aynı kurallar). Öğretmen XP almaz. */
 function sonlandir(g: IcOyun) {
   if (g.info.status === 'finished') return
   g.info.status = 'finished'
@@ -926,21 +950,18 @@ function sonlandir(g: IcOyun) {
     }
   })
   g.sonuc = { ranking, xp }
-  // Günlük görevler (mock): insan oyuncunun yarış özeti
+  // Günlük görevler (mock): insan oyuncunun yarış özeti (öğretmen oyuncu değil → görev ilerlemez)
   const insan = g.oyuncular.find(o => !o.bot)
   if (insan) {
     const sira = ranking.find(p => p.userId === insan.id)?.rank ?? 99
-    let matematik = 0
-    g.sorular.forEach((q, i) => {
-      if (q.ders.startsWith('Matematik') && insan.cevaplar.get(i)?.secenek) matematik++
-    })
     gorevYarisBitti({
-      matematik,
       cevaplanan: insan.correctCount + insan.wrongCount,
       dogru: insan.correctCount,
       kazandi: g.oyuncular.length >= 2 && sira === 1,
       oyuncu: g.oyuncular.length,
       herkeseAcik: g.info.isPublic,
+      sinif: g.info.mode === 'class',
+      konu: `${g.info.level}|${g.info.topic ?? '*'}`,
     })
   }
   yayinla(g)
@@ -972,6 +993,36 @@ function liderlik(): GlobalRow[] {
 function liderlikYayinla() {
   const r = liderlik()
   lbDinleyiciler.forEach(cb => cb(r))
+}
+
+function profilGerekli(): Profile {
+  const p = benimProfil()
+  if (!p) throw new Error('Önce profilini oluştur')
+  return p
+}
+
+/** Bilinmeyen kod: botun kurduğu sahte bir lobi (Karışık, rastgele seviye). ?sinif=1 ise öğretmenin açtığı sınıf yarışı. */
+function sahteLobi(kod: string, p: Profile): IcOyun {
+  const sel: OyunSecimi = { level: sec(SEVIYELER), topic: null }
+  if (sinifTestiMi()) {
+    const ogretmen = botUret(new Set())
+    const g = yeniOyun(sel, ogretmen.id, { mod: 'class', kod })
+    oyuncuEkle(g, { id: p.id, bot: false, ad: p.displayName, avatarKey: p.avatarKey, photoUrl: p.photoUrl })
+    for (let i = 0; i < 17; i++) zamanla(g, 300 + i * 250, () => botEkle(g))
+    zamanla(g, 6500, () => {
+      if (g.info.status === 'lobby') baslat(g)
+    })
+    return g
+  }
+  const host = botUret(new Set())
+  const g = yeniOyun(sel, host.id, { kod })
+  oyuncuEkle(g, { id: host.id, bot: true, ad: host.ad, avatarKey: host.avatarKey, photoUrl: null })
+  oyuncuEkle(g, { id: p.id, bot: false, ad: p.displayName, avatarKey: p.avatarKey, photoUrl: p.photoUrl })
+  zamanla(g, 2000, () => botEkle(g))
+  zamanla(g, 5000, () => {
+    if (g.info.status === 'lobby') baslat(g)
+  })
+  return g
 }
 
 // ---------------------------------------------------------------------
@@ -1007,45 +1058,99 @@ export const api: QuizoraApi = {
     return { ...p }
   },
 
-  async createGame(kategori) {
+  async getTopics(level) {
     await ag()
-    const p = benimProfil()
-    if (!p) throw new Error('Önce profilini oluştur')
-    const g = yeniOyun(kategori, p.id)
+    if (!seviyeMi(level)) throw new Error('Geçersiz seviye')
+    return konular(level)
+  },
+
+  async createGame(sel) {
+    await ag()
+    const p = profilGerekli()
+    const g = yeniOyun(sel, p.id)
     oyuncuEkle(g, { id: p.id, bot: false, ad: p.displayName, avatarKey: p.avatarKey, photoUrl: p.photoUrl })
     zamanla(g, 1500, () => botEkle(g))
     zamanla(g, 3000, () => botEkle(g))
     return { gameId: g.info.id, code: g.info.code }
   },
 
+  /** Öğretmen sınıf yarışı açar: kendisi oyuncu değildir; öğrenciler (botlar) ~0,5 sn arayla katılır. */
+  async createClassGame(sel, opts = {}) {
+    await ag()
+    const p = profilGerekli()
+    const g = yeniOyun(sel, p.id, { mod: 'class', speedupEnabled: opts.speedupEnabled ?? true })
+    const n = 12 + Math.floor(Math.random() * 10)
+    let t = 1200
+    for (let i = 0; i < n; i++) {
+      zamanla(g, t, () => botEkle(g))
+      t += rastgele(300, 1100)
+    }
+    return { gameId: g.info.id, code: g.info.code }
+  },
+
+  async kickPlayer(gameId, userId) {
+    await ag()
+    const g = oyunBul(gameId)
+    if (!benHostum(g)) throw new Error('Bu oyuna erişimin yok')
+    if (g.info.status !== 'lobby') throw new Error('Oyun başladı')
+    if (!g.oyuncular.some(o => o.id === userId)) throw new Error('Oyuncu bulunamadı')
+    g.oyuncular = g.oyuncular.filter(o => o.id !== userId)
+    g.cikarilanlar.add(userId) // aynı oyuna tekrar giremez
+    yayinla(g)
+  },
+
+  async getClassReport(gameId): Promise<ClassReport> {
+    await ag()
+    const g = oyunBul(gameId)
+    if (!benHostum(g)) throw new Error('Bu oyuna erişimin yok')
+    if (g.info.mode !== 'class') throw new Error('Bu oyun bir sınıf yarışı değil')
+    if (g.info.status !== 'finished' || !g.sonuc) throw new Error('Yarış henüz bitmedi')
+    const kisi = g.oyuncular.length
+    const questions = g.sorular.map((s, i) => {
+      let answeredCount = 0
+      let correctCount = 0
+      for (const o of g.oyuncular) {
+        const c = o.cevaplar.get(i)
+        if (c && c.secenek !== null) answeredCount++
+        if (c?.dogru) correctCount++
+      }
+      return {
+        position: i,
+        topic: s.topic,
+        text: s.text,
+        imageUrl: null,
+        options: { ...s.options },
+        correctOption: s.dogru,
+        explanation: s.aciklama,
+        answeredCount,
+        correctCount,
+        blankCount: kisi - answeredCount,
+        correctPct: kisi ? Math.round((100 * correctCount) / kisi) : 0,
+      }
+    })
+    questions.sort((a, b) => a.correctPct - b.correctPct || a.position - b.position)
+    return { questions, ranking: g.sonuc.ranking.map(r => ({ ...r })) }
+  },
+
   async joinGame(kod) {
     await ag()
-    const p = benimProfil()
-    if (!p) throw new Error('Önce profilini oluştur')
+    const p = profilGerekli()
     const temiz = kodNormalle(kod)
     if (!/^QZ-[A-Z0-9]{4}$/.test(temiz)) throw new Error('Oyun kodu geçersiz')
     const varOlan = kodlar.get(temiz)
     if (varOlan) {
       const g = oyunBul(varOlan)
-      if (g.oyuncular.some(o => o.id === p.id)) return { gameId: g.info.id }
+      if (g.oyuncular.some(o => o.id === p.id) || g.info.hostId === p.id) return { gameId: g.info.id }
+      if (g.cikarilanlar.has(p.id)) throw new Error('Bu oyundan çıkarıldın')
       if (g.info.status !== 'lobby') throw new Error('Bu yarış çoktan başladı')
-      if (g.oyuncular.length >= LOBI_SINIRI) throw new Error('Lobi dolu (en fazla 5 kişi)')
+      if (g.oyuncular.length >= g.info.maxPlayers) throw new Error(`Lobi dolu (en fazla ${g.info.maxPlayers} kişi)`)
       if (g.info.isPublic && g.info.autoStartAt && Date.parse(g.info.autoStartAt) <= Date.now()) throw new Error('Oyun başlamak üzere')
       oyuncuEkle(g, { id: p.id, bot: false, ad: p.displayName, avatarKey: p.avatarKey, photoUrl: p.photoUrl })
       otoBaslatGuncelle(g)
       yayinla(g)
       return { gameId: g.info.id }
     }
-    // Bilinmeyen kod: botun kurduğu sahte bir lobi; bot 5 sn sonra başlatır.
-    const host = botUret(new Set())
-    const g = yeniOyun(sec<Kategori>(['sayisal', 'esit_agirlik', 'sozel', 'tyt', 'lgs_sozel', 'lgs_sayisal']), host.id, temiz)
-    oyuncuEkle(g, { id: host.id, bot: true, ad: host.ad, avatarKey: host.avatarKey, photoUrl: null })
-    oyuncuEkle(g, { id: p.id, bot: false, ad: p.displayName, avatarKey: p.avatarKey, photoUrl: p.photoUrl })
-    zamanla(g, 2000, () => botEkle(g))
-    zamanla(g, 5000, () => {
-      if (g.info.status === 'lobby') baslat(g)
-    })
-    return { gameId: g.info.id }
+    return { gameId: sahteLobi(temiz, p).info.id }
   },
 
   async getGameByCode(kod) {
@@ -1065,20 +1170,22 @@ export const api: QuizoraApi = {
   },
 
   /**
-   * Hemen Katıl: mock her zaman yeni herkese açık lobi açar (aynı kategoride hâlâ beklediğin
+   * Hemen Katıl: mock her zaman yeni herkese açık lobi açar (aynı seviye + konuda hâlâ beklediğin
    * lobin varsa onu döndürür, created=false). 2 sn sonra bir bot girer → autoStartAt = +10 sn;
    * ardından 1-2 bot daha 3-6 sn arayla katılabilir.
    */
-  async quickJoin(kategori) {
+  async quickJoin(sel) {
     await ag()
-    const p = benimProfil()
-    if (!p) throw new Error('Önce profil oluştur')
+    const p = profilGerekli()
     for (const g of oyunlar.values()) {
-      if (g.info.isPublic && g.info.status === 'lobby' && g.info.kategori === kategori && g.oyuncular.some(o => o.id === p.id)) {
+      if (
+        g.info.isPublic && g.info.status === 'lobby' && g.info.level === sel.level && g.info.topic === sel.topic &&
+        g.oyuncular.some(o => o.id === p.id)
+      ) {
         return { gameId: g.info.id, code: g.info.code, created: false }
       }
     }
-    const g = yeniOyun(kategori, p.id)
+    const g = yeniOyun(sel, p.id)
     g.info.isPublic = true
     oyuncuEkle(g, { id: p.id, bot: false, ad: p.displayName, avatarKey: p.avatarKey, photoUrl: p.photoUrl })
     let t = 2000
@@ -1107,12 +1214,16 @@ export const api: QuizoraApi = {
     }
   },
 
-  /** Lobiden çık. Başlamış oyunda 'Oyun başladı'. İnsan kalmazsa oyun silinir; host ayrılırsa devredilir. */
+  /** Lobiden çık. Başlamış oyunda 'Oyun başladı'. İnsan kalmazsa (ya da öğretmen çıkarsa) oyun silinir; host ayrılırsa devredilir. */
   async leaveGame(gameId) {
     await ag()
     const g = oyunlar.get(gameId)
     if (!g) return
     const benim = benimId()
+    if (g.info.mode === 'class' && benHostum(g)) {
+      if (g.info.status === 'lobby') oyunuSil(g)
+      return
+    }
     if (!g.oyuncular.some(o => o.id === benim)) throw new Error('Bu oyuna erişimin yok')
     if (g.info.status !== 'lobby') throw new Error('Oyun başladı')
     g.oyuncular = g.oyuncular.filter(o => o.id !== benim)
@@ -1129,7 +1240,7 @@ export const api: QuizoraApi = {
   async getQuestion(gameId, position) {
     await ag()
     const g = oyunBul(gameId)
-    const ben = benOyuncuyum(g)
+    const ben = benOyuncuyum(g) // öğretmen soru almaz: 'Bu oyuna erişimin yok'
     const simdi = Date.now()
     if (g.info.status === 'finished') throw new Error('Oyun bitti')
     if (g.info.status !== 'playing' || !g.info.startedAt || simdi < new Date(g.info.startedAt).getTime()) throw new Error('Oyun başlamadı')
@@ -1137,7 +1248,7 @@ export const api: QuizoraApi = {
     if (position < 0 || position >= g.info.totalQuestions || position !== ben.currentQ) throw new Error('Sıra dışı soru')
     if (ben.qStartedAt === null) ben.qStartedAt = simdi // tekrar istekte sıfırlanmaz
     const s = g.sorular[position]
-    const q: Question = { position, ders: s.ders, text: s.text, imageUrl: null, options: { ...s.options } }
+    const q: Question = { position, level: s.level, topic: s.topic, text: s.text, imageUrl: null, options: { ...s.options } }
     return q
   },
 
@@ -1148,9 +1259,7 @@ export const api: QuizoraApi = {
     const simdi = Date.now()
     if (g.info.status === 'finished') throw new Error('Oyun bitti')
     if (g.info.status !== 'playing') throw new Error('Oyun başlamadı')
-    // LGS 4 şıklıdır (A–D); YKS 5 şıklı (A–E).
-    const gecerli: Secenek[] = g.info.sinav === 'lgs' ? ['A', 'B', 'C', 'D'] : ['A', 'B', 'C', 'D', 'E']
-    if (secenek !== null && !gecerli.includes(secenek)) throw new Error('Geçersiz şık')
+    if (secenek !== null && !HARFLER.includes(secenek)) throw new Error('Geçersiz şık')
     if (ben.cevaplar.has(position)) throw new Error('Bu soru zaten cevaplandı')
     if (position !== ben.currentQ) throw new Error('Sıra dışı soru')
     if (remainingMs(g.info, simdi) <= 0) throw new Error('Süre doldu')
@@ -1173,7 +1282,8 @@ export const api: QuizoraApi = {
   async finishGame(gameId) {
     await ag()
     const g = oyunBul(gameId)
-    const ben = benOyuncuyum(g)
+    const ben = g.oyuncular.find(o => o.id === benimId()) ?? null
+    if (!ben && !benHostum(g)) throw new Error('Bu oyuna erişimin yok')
     if (g.info.status !== 'finished') {
       if (g.info.status === 'lobby') throw new Error('Yarış henüz bitmedi')
       if (remainingMs(g.info, Date.now()) > 0 && g.oyuncular.some(o => !o.finished)) throw new Error('Yarış henüz bitmedi')
@@ -1181,19 +1291,21 @@ export const api: QuizoraApi = {
     }
     const { ranking, xp } = g.sonuc!
     let toplamDogru = 0
-    for (const c of ben.cevaplar.values()) if (c.dogru) toplamDogru += c.puan
+    if (ben) for (const c of ben.cevaplar.values()) if (c.dogru) toplamDogru += c.puan
+    const dogru = ben?.correctCount ?? 0
+    const yanlis = ben?.wrongCount ?? 0
     const result: GameResult = {
-      winnerId: ranking[0].userId,
+      winnerId: ranking[0]?.userId ?? '',
       ranking: ranking.map(r => ({ ...r })),
       breakdown: {
-        base: 100 * ben.correctCount,
-        bonus: toplamDogru - 100 * ben.correctCount,
-        penalty: 25 * ben.wrongCount,
-        correct: ben.correctCount,
-        wrong: ben.wrongCount,
-        blank: Math.max(0, g.info.totalQuestions - ben.correctCount - ben.wrongCount),
+        base: 100 * dogru,
+        bonus: toplamDogru - 100 * dogru,
+        penalty: 25 * yanlis,
+        correct: dogru,
+        wrong: yanlis,
+        blank: ben ? Math.max(0, g.info.totalQuestions - dogru - yanlis) : 0,
       },
-      xpBreakdown: { ...(xp.get(ben.id) ?? { participation: 0, points: 0, placement: 0, firstFinisher: 0, total: 0 }) },
+      xpBreakdown: { ...((ben && xp.get(ben.id)) || { participation: 0, points: 0, placement: 0, firstFinisher: 0, total: 0 }) },
     }
     return result
   },
@@ -1214,17 +1326,17 @@ export const api: QuizoraApi = {
       const outcome: ReviewOutcome = !c || c.secenek === null ? 'blank' : c.dogru ? 'correct' : 'wrong'
       return {
         position: i,
-        ders: s.ders,
+        level: s.level,
         topic: s.topic,
         text: s.text,
         imageUrl: null,
-        options: { ...s.options }, // LGS'de yalnızca A-D
+        options: { ...s.options },
         selected: outcome === 'blank' ? null : (c?.secenek ?? null),
         correctOption: s.dogru,
         outcome,
         points: c?.puan ?? 0,
         timeMs: outcome === 'blank' || !c ? null : Math.round(c.sureMs),
-        // Son sorunun açıklaması bilerek boş: gerçek veride çoğu açıklama henüz yüklenmedi
+        // Son sorunun açıklaması bilerek boş: gerçek veride bazı açıklamalar henüz yüklenmemiş olabilir
         explanation: i === g.sorular.length - 1 ? null : s.aciklama,
       }
     })
@@ -1233,27 +1345,27 @@ export const api: QuizoraApi = {
 
   async getMistakeSummary(): Promise<MistakeSummary> {
     await ag()
-    const sayac = new Map<string, { exam: Sinav; subject: string; count: number }>()
+    const sayac = new Map<string, { level: Seviye; topic: string; count: number }>()
     const acik = defterAcik()
     for (const { item } of acik) {
-      const a = `${item.exam}|${item.subject}`
-      const s = sayac.get(a) ?? { exam: item.exam, subject: item.subject, count: 0 }
+      const a = `${item.level}|${item.topic}`
+      const s = sayac.get(a) ?? { level: item.level, topic: item.topic, count: 0 }
       s.count++
       sayac.set(a, s)
     }
     return {
       total: acik.length,
       resolvedTotal: defter.size - acik.length,
-      bySubject: [...sayac.values()].sort((a, b) => b.count - a.count || a.subject.localeCompare(b.subject, 'tr')),
+      byTopic: [...sayac.values()].sort((a, b) => b.count - a.count || a.level.localeCompare(b.level) || a.topic.localeCompare(b.topic, 'en')),
     }
   },
 
   async getMistakes(opts = {}): Promise<MistakeItem[]> {
     await ag()
-    if (opts.exam && opts.exam !== 'yks' && opts.exam !== 'lgs') throw new Error('Geçersiz sınav')
+    if (opts.level && !seviyeMi(opts.level)) throw new Error('Geçersiz seviye')
     let l = defterAcik().map(k => k.item)
-    if (opts.exam) l = l.filter(m => m.exam === opts.exam)
-    if (opts.subject) l = l.filter(m => m.subject === opts.subject)
+    if (opts.level) l = l.filter(m => m.level === opts.level)
+    if (opts.topic) l = l.filter(m => m.topic === opts.topic)
     l.sort((a, b) => Date.parse(b.lastWrongAt) - Date.parse(a.lastWrongAt))
     if (opts.limit) l = l.slice(0, opts.limit)
     return l.map(m => ({ ...m, options: { ...m.options } })) // doğru şık ve açıklama YOK
@@ -1268,8 +1380,7 @@ export const api: QuizoraApi = {
     if (isCorrect) {
       k.cozuldu = true
       gorevIlerlet('notebook3', 1)
-    }
-    else {
+    } else {
       k.item.wrongCount++
       k.item.lastAnswer = selected
       k.item.lastWrongAt = new Date().toISOString()
@@ -1311,9 +1422,9 @@ export const api: QuizoraApi = {
 
   async getPerformance(opts = {}): Promise<PerformanceStats> {
     await ag()
-    if (opts.exam && opts.exam !== 'yks' && opts.exam !== 'lgs') throw new Error('Geçersiz sınav')
+    if (opts.level && !seviyeMi(opts.level)) throw new Error('Geçersiz seviye')
     const days = Math.min(365, Math.max(1, Math.round(opts.days ?? 30)))
-    return performansHesapla(opts.exam ? [opts.exam] : ['yks', 'lgs'], days)
+    return performansHesapla(opts.level ? [opts.level] : SEVIYELER, days)
   },
 
   async removeMistake(questionId) {

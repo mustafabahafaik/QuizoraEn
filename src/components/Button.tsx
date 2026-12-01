@@ -4,7 +4,7 @@ import { SES } from '../hooks/useSes'
 type Tur = 'ana' | 'iki' | 'uc'
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** ana: turuncu zemin + ink yazı · iki: bordo zemin + krem yazı · uc: ince bordo kenarlı */
+  /** ana: marka kırmızısı + beyaz yazı · iki: lacivert + beyaz yazı · uc: ince lacivert kenarlı */
   tur?: Tur
   /** Tam genişlik (varsayılan). */
   blok?: boolean
@@ -24,9 +24,12 @@ export default function Button({ tur = 'ana', blok = true, ikonSol, ikonSag, cla
       }}
       {...rest}
     >
-      {ikonSol}
-      {children}
-      {ikonSag}
+      {/* İç sarmalayıcı: .btn-ana eğik olduğunda içerik ters eğimle dik durur */}
+      <span className="btn-ic">
+        {ikonSol}
+        {children}
+        {ikonSag}
+      </span>
     </button>
   )
 }

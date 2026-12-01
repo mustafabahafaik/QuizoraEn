@@ -1,21 +1,19 @@
 // Yanlışlarım defteri: tipler types.ts'ten, fonksiyonlar client.ts'teki api'den
 // (mock modda da gerçek modda da aynı yer). Sayfalar defteri yalnızca buradan kullanır.
+import { dilAl, t, yerelAyar } from '../i18n'
 import { api } from '../lib/client'
-import type { MistakeItem, MistakeSummary, PracticeResult, Secenek, Sinav } from '../types'
+import type { MistakeItem, MistakeSummary, PracticeResult, Secenek, Seviye } from '../types'
 
 export type { MistakeItem, MistakeSummary, PracticeResult }
 
 export const getMistakeSummary = (): Promise<MistakeSummary> => api.getMistakeSummary()
-export const getMistakes = (opts?: { exam?: Sinav; subject?: string; limit?: number }): Promise<MistakeItem[]> => api.getMistakes(opts)
+export const getMistakes = (opts?: { level?: Seviye; topic?: string; limit?: number }): Promise<MistakeItem[]> => api.getMistakes(opts)
 export const practiceAnswer = (questionId: string, selected: Secenek): Promise<PracticeResult> => api.practiceAnswer(questionId, selected)
 export const removeMistake = (questionId: string): Promise<void> => api.removeMistake(questionId)
 
 // ---------------------------------------------------------------------
 // Yardımcılar (arayüz)
 // ---------------------------------------------------------------------
-/** "Fizik (AYT)" → "Fizik": satırdaki küçük çip için. Filtrede `subject` aynen kullanılır. */
-export const dersAdi = (d: string) => d.replace(/\s*\((AYT|TYT|LGS)\)\s*$/, '')
-
 /** "Tekrar çöz": en fazla `adet` soru; çok yanlış yapılanlar önce, eşitler kendi içinde karışık. */
 export function tekrarSec(l: MistakeItem[], adet = 10): MistakeItem[] {
   return l
@@ -25,13 +23,13 @@ export function tekrarSec(l: MistakeItem[], adet = 10): MistakeItem[] {
     .map(x => x.m)
 }
 
-/** "2 gün önce" */
+/** "2 gün önce" / "2 days ago" (seçili dilde, Intl ile) */
 export function neZaman(iso: string): string {
   const dk = Math.floor((Date.now() - Date.parse(iso)) / 60_000)
-  if (dk < 1) return 'az önce'
-  if (dk < 60) return `${dk} dk önce`
+  if (dk < 1) return t('defter.azOnce')
+  const rtf = new Intl.RelativeTimeFormat(yerelAyar(dilAl()), { numeric: 'auto' })
+  if (dk < 60) return rtf.format(-dk, 'minute')
   const sa = Math.floor(dk / 60)
-  if (sa < 24) return `${sa} saat önce`
-  const g = Math.floor(sa / 24)
-  return g === 1 ? 'dün' : `${g} gün önce`
+  if (sa < 24) return rtf.format(-sa, 'hour')
+  return rtf.format(-Math.floor(sa / 24), 'day')
 }

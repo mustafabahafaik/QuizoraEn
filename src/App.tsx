@@ -9,6 +9,7 @@ import Sonuc from './pages/Sonuc'
 import Yanlislarim from './pages/Yanlislarim'
 import Coz from './pages/Coz'
 import Performans from './pages/Performans'
+import Sinif from './pages/Sinif'
 import SesTestPaneli, { sesTestAcik } from './components/SesTestPaneli'
 import { useSes } from './hooks/useSes'
 
@@ -27,6 +28,7 @@ export default function App() {
       <Route path="/yanlislarim" element={<Yanlislarim />} />
       <Route path="/yanlislarim/coz" element={<Coz />} />
       <Route path="/performans" element={<Performans />} />
+      <Route path="/sinif/:code" element={<Sinif />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     {sesTestAcik() && <SesTestPaneli />}

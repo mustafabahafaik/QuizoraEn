@@ -23,7 +23,7 @@ export const IkCarpi = ({ boyut = 18 }: { boyut?: number }) => (
   <svg width={boyut} height={boyut} viewBox="0 0 24 24" strokeWidth="2.6" {...P} aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
 )
 export const Tac = () => (
-  <svg viewBox="0 0 50 34" aria-hidden="true"><path d="M4 30 L2 8 L15 18 L25 2 L35 18 L48 8 L46 30 Z" fill="#F15A24" stroke="#2B0E17" strokeWidth="2.5" strokeLinejoin="round" /><circle cx="25" cy="21" r="3.2" fill="#F5F2ED" /></svg>
+  <svg viewBox="0 0 50 34" aria-hidden="true"><path d="M4 30 L2 8 L15 18 L25 2 L35 18 L48 8 L46 30 Z" style={{ fill: 'var(--altin)', stroke: 'var(--metin)' }} strokeWidth="2.5" strokeLinejoin="round" /><circle cx="25" cy="21" r="3.2" style={{ fill: 'var(--kart)' }} /></svg>
 )
 export const IkSimsek = ({ boyut = 22 }: { boyut?: number }) => (
   <svg width={boyut} height={boyut} viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.6h6.6L9.4 22 20 9.8h-6.7L13.5 2z" fill="currentColor" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" /></svg>
@@ -45,7 +45,7 @@ export const IkGrafik = ({ boyut = 22 }: { boyut?: number }) => (
 )
 /** Alev (seri). */
 export const IkAlev = ({ boyut = 18 }: { boyut?: number }) => (
-  <svg width={boyut} height={boyut} viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.5 3.2-1.2 5-2.7 6.7C7.8 10.4 6 12.2 6 15a6 6 0 0 0 12 0c0-2.4-1.1-4.2-2.3-5.6-.3 1.4-1 2.4-2 3 .4-3.6-.6-7.4-1.7-10.4z" fill="#F15A24" /><path d="M12 22a3.2 3.2 0 0 1-3.2-3.2c0-1.6 1-2.6 2-3.6.4 1 1 1.6 1.8 2 .2-1 .7-1.8 1.4-2.4.8 1 1.2 2.1 1.2 3.4A3.2 3.2 0 0 1 12 22z" fill="#FFB15C" /></svg>
+  <svg width={boyut} height={boyut} viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.5 3.2-1.2 5-2.7 6.7C7.8 10.4 6 12.2 6 15a6 6 0 0 0 12 0c0-2.4-1.1-4.2-2.3-5.6-.3 1.4-1 2.4-2 3 .4-3.6-.6-7.4-1.7-10.4z" style={{ fill: 'var(--ates)' }} /><path d="M12 22a3.2 3.2 0 0 1-3.2-3.2c0-1.6 1-2.6 2-3.6.4 1 1 1.6 1.8 2 .2-1 .7-1.8 1.4-2.4.8 1 1.2 2.1 1.2 3.4A3.2 3.2 0 0 1 12 22z" style={{ fill: 'var(--kivilcim)' }} /></svg>
 )
 /* ---- Günlük görev ikonları (çizgi) ---- */
 type IkP = { boyut?: number }
