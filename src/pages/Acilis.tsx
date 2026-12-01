@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import DevreHatlari from '../components/DevreHatlari'
+import HizCizgileri from '../components/HizCizgileri'
 import { BaglantiBandi } from '../components/Durum'
 import { IkOk } from '../components/Ikon'
 import Avatar from '../components/Avatar'
@@ -140,6 +141,9 @@ export default function Acilis() {
       <DevreHatlari kose="sag-ust" boyut={300} />
       <DevreHatlari kose="sol-alt" boyut={300} />
       <DevreHatlari kose="sag-alt" boyut={300} />
+      {/* Marka motifi: logodaki E'nin üç çizgisi, sol ve sağ kenarın ortasında (≤1024px gizli) */}
+      <HizCizgileri kose="sol-kenar" ust="orta" boyut={120} kalin={6} ara={5} motif />
+      <HizCizgileri kose="sag-kenar" ust="orta" boyut={120} kalin={6} ara={5} motif />
       <div className="lp-ust">
         <UstBar
           sag={

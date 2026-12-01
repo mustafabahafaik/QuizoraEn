@@ -233,6 +233,20 @@
   }
   .hizc-sag i::after { animation-name: hizc-isik-sag; }
   .hizc.koyu i::after { background: linear-gradient(90deg, transparent, #fff, transparent); --hc-isik: .4; }
+  /* Marka motifi (açılış, menü): sol ve sağ kenarın dikey ortası. Maske yok: uçlar logodaki gibi -12° net kesik.
+     Şeritler devre hatları kadar silik lacivert; 6–9 sn'de bir üç şeritte 0.15 sn arayla kenardan içeri kırmızı ışık. */
+  .hizc-motif { -webkit-mask-image: none; mask-image: none; --hc-dongu: 7s; --hc-gecikme: 1.2s; }
+  .hizc-motif.hizc-sag { --hc-dongu: 8.5s; --hc-gecikme: 4.6s; } /* iki yan aynı anda yanmasın */
+  .hizc-motif i { overflow: visible; border-radius: 1.5px; background: color-mix(in srgb, var(--devre-cizgi) 22%, transparent); }
+  .hizc-motif i::after {
+    width: 34%; border-radius: 2px; --hc-isik: 1;
+    background: linear-gradient(90deg, transparent, var(--devre-isik) 30%, color-mix(in srgb, var(--devre-isik) 55%, #fff) 55%, var(--devre-isik) 78%, transparent);
+    box-shadow: 0 0 6px 1px color-mix(in srgb, var(--devre-isik) 70%, transparent), 0 0 14px 3px color-mix(in srgb, var(--devre-isik) 30%, transparent);
+    animation: hizc-motif-isik var(--hc-dongu) cubic-bezier(.4, 0, .25, 1) calc(var(--hc-gecikme) + var(--i) * .15s) infinite;
+  }
+  .hizc-motif.hizc-sag i::after { left: auto; right: 0; animation-name: hizc-motif-isik-sag; }
+  /* ≤1024px: gizli (yalnız geniş ekranda) */
+  @media (max-width: 1024px) { .hizc-motif { display: none; } }
 }
 
 @layer components {
@@ -369,6 +383,9 @@
   91% { fill: var(--devre-ped); fill-opacity: 1; stroke: var(--devre-ped); stroke-opacity: 1; transform: scale(1.55); filter: drop-shadow(0 0 4px var(--devre-ped)) drop-shadow(0 0 9px var(--marka-koyu)); }
   100% {}
 }
+/* Motif ışığı: döngünün ilk ~%14'ünde kenardan şeridin ucuna geçer, sonra bekler (ara ara) */
+@keyframes hizc-motif-isik { 0% { opacity: 0; transform: translateX(-80%); } 3% { opacity: 1; } 11% { opacity: 1; } 14%, 100% { opacity: 0; transform: translateX(230%); } }
+@keyframes hizc-motif-isik-sag { 0% { opacity: 0; transform: translateX(80%); } 3% { opacity: 1; } 11% { opacity: 1; } 14%, 100% { opacity: 0; transform: translateX(-230%); } }
 @keyframes hizc-isik { 0% { opacity: 0; transform: translateX(-110%); } 12% { opacity: var(--hc-isik); } 45%, 100% { opacity: 0; transform: translateX(240%); } }
 @keyframes hizc-isik-sag { 0% { opacity: 0; transform: translateX(240%); } 12% { opacity: var(--hc-isik); } 45%, 100% { opacity: 0; transform: translateX(-110%); } }
 @keyframes zipla { 0% { transform: scale(1); } 35% { transform: scale(1.14); } 65% { transform: scale(.96); } 100% { transform: scale(1); } }
