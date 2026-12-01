@@ -103,23 +103,34 @@
 .mn-ozet-cip:empty { display: none; }
 .mn-ozet-cip .sv-rozet { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .7); }
 
-/* ---------- 3 · Dört seçenek kartı: masaüstünde tek satır, dar ekranda 2×2 ---------- */
-.mn-secenekler { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-@media (min-width: 1280px) { .mn-secenekler { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; } }
-.mn-secenek { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px; border-radius: 18px; box-shadow: var(--golge); }
+/* ---------- 3 · Hemen Katıl: tam genişlik kırmızı bant ---------- */
+/* Bant #ED1C24; üstündeki metinler WCAG "büyük metin" (≥18.66px kalın) → beyazla 4.4:1 ≥ 3:1 */
+.mn-hk-bant {
+  display: flex; align-items: center; gap: 16px; min-height: 96px; padding: 14px 18px 14px 20px; border-radius: 18px;
+  background: #ED1C24; color: #fff; box-shadow: 0 4px 0 var(--marka-koyu), 0 18px 30px -18px rgba(120, 0, 6, .65);
+}
+.mn-hk-bant > .mn-secenek-ikon { width: 48px; height: 48px; border-radius: 14px; background: rgba(255, 255, 255, .2); color: #fff; }
+.mn-hk-bant > .mn-secenek-ikon svg { width: 26px; height: 26px; }
+.mn-hk-metin { flex: 1; min-width: 0; }
+.mn-hk-metin h3 { font: italic 800 24px/1.1 var(--font-baslik); letter-spacing: -.01em; }
+.mn-hk-metin p { margin-top: 4px; font: 700 19px/1.3 var(--font-govde); color: #fff; }
+.mn-hk-bant .btn { flex: none; min-height: 58px; padding: 0 30px; margin-right: 6px; font-size: 21px; }
+.mn-hk-bant .btn svg { width: 22px; height: 22px; }
+
+/* ---------- 3 · Altında üç eşit kart: Lobi kur · Kodun var mı? · Sınıf yarışı ---------- */
+.mn-secenekler { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 641px) { .mn-secenekler { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.mn-secenek { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border-radius: 18px; box-shadow: var(--golge); }
 .mn-sec-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
-.mn-sec-bas h3 { min-width: 0; font: 800 17px/1.15 var(--font-baslik); }
-.mn-secenek p { flex: 1; font: 600 14.5px/1.3 var(--font-govde); }
+.mn-sec-bas h3 { min-width: 0; font: 800 18px/1.15 var(--font-baslik); }
+.mn-secenek p { font: 600 14.5px/1.35 var(--font-govde); }
 .mn-secenek-ikon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; }
 .mn-secenek-ikon svg { width: 20px; height: 20px; }
-.mn-secenek .btn { min-height: 48px; padding: 0 12px; font-size: 17px; margin-top: auto; }
+/* Düğmeler kartın dibinde: üç kartta aynı hizada */
+.mn-secenek > .btn, .mn-secenek > .katil-satir { margin-top: auto; }
+.mn-secenek .btn { min-height: 50px; padding: 0 14px; font-size: 18px; }
 .mn-secenek .btn-ana.btn-blok { width: calc(100% - 10px); margin-left: 5px; margin-right: 5px; }
-.mn-secenek .hk-btn { min-height: 48px; font-size: 17px; }
 
-/* Hemen Katıl: tamamen kırmızı, beyaz yazı, beyaz düğme (kırmızı yazılı). Kırmızı üstünde metin ≥16px kalın. */
-.mn-sec-kirmizi { background: var(--mn-kirmizi); color: #fff; box-shadow: 0 4px 0 var(--marka-koyu), 0 16px 28px -16px rgba(120, 0, 6, .6); }
-.mn-sec-kirmizi p { font: 700 16px/1.3 var(--font-govde); color: #fff; }
-.mn-sec-kirmizi .mn-secenek-ikon { background: rgba(255, 255, 255, .2); color: #fff; }
 /* Lobi kur: tamamen lacivert, beyaz yazı, beyaz düğme (lacivert yazılı) */
 .mn-sec-lacivert { background: var(--lacivert); color: #fff; box-shadow: 0 4px 0 var(--lacivert-koyu), 0 16px 28px -16px rgba(13, 16, 51, .6); }
 .mn-sec-lacivert p { color: rgba(255, 255, 255, .92); }
@@ -129,27 +140,35 @@
 .mn-sec-cerceve p { color: var(--soluk); }
 .mn-sec-cerceve .mn-secenek-ikon { background: color-mix(in srgb, var(--lacivert) 10%, transparent); color: var(--lacivert); }
 
-/* Beyaz düğme (renkli kartlarda) */
-.mn-secenek .btn.mn-btn-beyaz { background: #fff; color: var(--mn-kirmizi); box-shadow: 0 4px 0 rgba(110, 4, 10, .4); }
-.mn-sec-lacivert .btn.mn-btn-beyaz { color: var(--lacivert); box-shadow: 0 4px 0 rgba(8, 10, 50, .5); }
-@media (hover: hover) { .mn-secenek .btn.mn-btn-beyaz:hover:not(:disabled) { background: var(--zemin); } }
-.mn-secenek .btn.mn-btn-beyaz:active:not(:disabled) { background: var(--yuzey); }
-.mn-secenek .btn.mn-btn-beyaz:disabled { background: rgba(255, 255, 255, .55); color: color-mix(in srgb, var(--metin) 55%, transparent); }
-.mn-secenek .btn.mn-btn-beyaz:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* Beyaz düğme (kırmızı bant, lacivert kart): aktifken tam beyaz + kart renginde kalın yazı */
+.mn-adim .btn.mn-btn-beyaz { background: #fff; color: #ED1C24; font-weight: 800; box-shadow: 0 4px 0 rgba(110, 4, 10, .45); }
+.mn-sec-lacivert .btn.mn-btn-beyaz { color: var(--lacivert); box-shadow: 0 4px 0 rgba(8, 10, 50, .55); }
+@media (hover: hover) { .mn-adim .btn.mn-btn-beyaz:hover:not(:disabled) { background: #fff; box-shadow: 0 6px 0 rgba(60, 0, 6, .4); } }
+.mn-adim .btn.mn-btn-beyaz:active:not(:disabled) { background: #fff; }
+/* Devre dışı (seçim yokken): gri değil, beyaz %60 */
+.mn-adim .btn.mn-btn-beyaz:disabled { background: #fff; opacity: .6; cursor: not-allowed; }
+.mn-sec-lacivert .btn.mn-btn-beyaz:disabled { color: var(--lacivert); }
+.mn-hk-bant .btn.mn-btn-beyaz:disabled { color: #ED1C24; }
+.mn-adim .btn.mn-btn-beyaz:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .mn-btn-beyaz.hk-btn::after { animation: none; }
 .mn-btn-beyaz .hk-mini { border-color: color-mix(in srgb, var(--marka) 35%, transparent); }
 .mn-btn-beyaz .hk-mini::before { background: conic-gradient(from 0deg, transparent 0 250deg, var(--marka) 360deg); }
 
-/* Kod kartı: alan + Katıl alt alta */
-.mn-sec-kod .kod-giris { flex: none; height: 46px; padding-left: 12px; border-radius: 12px; }
+/* Kod kartı: alan + Katıl yan yana */
+.mn-sec-kod .katil-satir { gap: 8px; }
+.mn-sec-kod .kod-giris { height: 50px; padding-left: 12px; border-radius: 12px; }
 .mn-sec-kod .kod-giris b { font-size: 16px; }
 .mn-sec-kod .kod-giris input { font-size: 16px; letter-spacing: .14em; }
+.mn-sec-kod .katil-satir .btn { width: auto; flex: none; padding: 0 18px; }
 
 /* ---------- Telefon (≤640px): seçim özeti + Hemen Katıl altta yapışık çubuk ---------- */
 .mn-alt-cubuk { display: none; }
 @media (max-width: 640px) {
-  .mn-sec-kirmizi { display: none; }
-  .mn-sec-kod { grid-column: 1 / -1; order: 3; }
+  .mn-hk-bant { flex-wrap: wrap; gap: 12px 14px; padding: 16px; }
+  .mn-hk-bant .btn { flex: 1 1 100%; margin: 0 6px; }
+  .mn-hk-metin h3 { font-size: 22px; }
+  .sayfa > .mn-alt-cubuk { transition: transform .25s ease, visibility 0s; }
+  .sayfa > .mn-alt-cubuk.bant-gorunur { transform: translateY(110%); visibility: hidden; transition: transform .25s ease, visibility 0s .25s; }
   .sayfa.mn-sayfa { padding-bottom: calc(150px + var(--safe-alt)); }
   .sayfa > .mn-alt-cubuk {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; flex-direction: column; gap: 8px;
@@ -179,6 +198,29 @@
   .mn-icerik > .lider { grid-column: 2; grid-row: 3; align-self: start; margin: 12px 0 0; max-height: 460px; overflow-y: auto; }
   .mn-icerik > .lider .kart-bant { position: sticky; top: 0; z-index: 1; }
   .mn-adimlar { padding: 22px 24px 24px; }
+}
+@media (min-width: 1024px) and (max-height: 900px) {
+  .mn-icerik.icerik { padding-top: 14px; padding-bottom: 14px; }
+  .mn-adimlar { gap: 18px; padding: 16px 20px 18px; }
+  .mn-adim { gap: 10px; }
+  .mn-adim-bas { font-size: 24px; gap: 12px; }
+  .mn-adim-bas .no { width: 30px; height: 30px; font-size: 18px; }
+  .mn-adim .seviye-sec button { height: 42px; }
+  .mn-konular.kat-izgara { gap: 10px; }
+  .mn-konular .kat { min-height: 62px; padding: 8px 12px 8px 18px; gap: 4px; }
+  .mn-konular .kat.karisik { padding-left: 12px; }
+  .mn-konular .kat-iskelet { min-height: 62px; }
+  .mn-hk-bant { min-height: 76px; padding: 10px 14px 10px 16px; }
+  .mn-hk-bant > .mn-secenek-ikon { width: 42px; height: 42px; }
+  .mn-hk-metin h3 { font-size: 22px; }
+  .mn-hk-metin p { margin-top: 2px; }
+  .mn-hk-bant .btn { min-height: 52px; }
+  .mn-adim .mn-hk-bant + .mn-secenekler { margin-top: 4px; } /* adım içi 10 + 4 = kartlar arası 14px */
+  .mn-secenek { padding: 12px 14px; gap: 8px; }
+  .mn-secenek-ikon { width: 30px; height: 30px; }
+  .mn-sec-bas h3 { font-size: 17px; }
+  .mn-secenek p { font-size: 14px; line-height: 1.3; }
+  .mn-secenek .btn, .mn-sec-kod .kod-giris { min-height: 44px; height: 44px; }
 }
 @media (min-width: 1600px) {
   .mn-sayfa { --mn-dis: 1552px; }

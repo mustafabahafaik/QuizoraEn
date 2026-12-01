@@ -8,7 +8,7 @@ import HizCizgileri from '../components/HizCizgileri'
 import DilAnahtari from '../components/DilAnahtari'
 import { BaglantiBandi, Yukleniyor } from '../components/Durum'
 import { GorevKarti, GorevPaneli } from '../components/Gorevler'
-import { IkArti, IkDefter, IkGrafik, IkKisiler, IkSimsek } from '../components/Ikon'
+import { IkArti, IkDefter, IkGrafik, IkKisiler, IkOk, IkSimsek } from '../components/Ikon'
 import KademeRozet from '../components/KademeRozet'
 import Logo, { GeriButonu } from '../components/Logo'
 import SesButonu from '../components/SesButonu'
@@ -153,6 +153,17 @@ export default function Menu() {
     }
   })
   const [aliniyor, setAliniyor] = useState<string | null>(null)
+  const [bantGorunur, setBantGorunur] = useState(false)
+  const bantGozcu = useRef<IntersectionObserver | null>(null)
+  const bantRef = useCallback((el: HTMLDivElement | null) => {
+    bantGozcu.current?.disconnect()
+    bantGozcu.current = null
+    if (!el || !('IntersectionObserver' in window)) return
+    const g = new IntersectionObserver(([e]) => setBantGorunur(e.isIntersecting), { threshold: 0.5 })
+    g.observe(el)
+    bantGozcu.current = g
+  }, [])
+  useEffect(() => () => bantGozcu.current?.disconnect(), [])
   const [kutlama, setKutlama] = useState(false)
   const [tost, setTost] = useState<string | null>(null)
   const [xpGoster, setXpGoster] = useState<number | null>(null)
@@ -178,7 +189,8 @@ export default function Menu() {
         if (iptal) return
         setKonular(l)
         const toplam = l.reduce((t, k) => t + k.questionCount, 0)
-        setKonu(k => (k === undefined ? k : k === null ? (toplam >= SORU_SAYISI ? null : undefined) : l.some(x => x.topic === k && x.playable) ? k : undefined))
+        const yedek = toplam >= SORU_SAYISI ? null : l.find(x => x.playable)?.topic
+        setKonu(k => (typeof k === 'string' && l.some(x => x.topic === k && x.playable) ? k : yedek))
       },
       () => !iptal && setKonuHata(true),
     )
@@ -366,14 +378,16 @@ export default function Menu() {
       </span>
     </>
   ) : null
-  /** kart: kırmızı kartın içindeki beyaz, kısa yazılı düğme · değilse telefon çubuğundaki kırmızı "Hemen Katıl" */
+  /** kart: kırmızı bandın sağındaki büyük beyaz "Rakip bul →" · değilse telefon çubuğundaki kırmızı "Hemen Katıl" */
   const hemenKatilDugme = (kart: boolean) => (
     <Button
       className={`hk-btn${kart ? ' mn-btn-beyaz' : ''}${araniyor ? ' araniyor' : ''}`}
       onClick={hemenKatil}
       disabled={!secili || kuruluyor}
       aria-busy={araniyor}
+      blok={!kart}
       ikonSol={araniyor ? <span className="hk-mini" aria-hidden="true" /> : kart ? undefined : <IkSimsek />}
+      ikonSag={kart && !araniyor ? <IkOk /> : undefined}
     >
       {t(araniyor ? (kart ? 'menu.araniyorKisa' : 'menu.rakipAraniyor') : kart ? 'menu.rakipBul' : 'menu.hemenKatil')}
     </Button>
@@ -521,17 +535,17 @@ export default function Menu() {
                 {ozet}
               </p>
             </div>
-            <div className="mn-secenekler">
-              <div className="mn-secenek mn-sec-kirmizi">
-                <div className="mn-sec-bas">
-                  <span className="mn-secenek-ikon" aria-hidden="true">
-                    <IkSimsek />
-                  </span>
-                  <h3>{t('menu.hemenKatil')}</h3>
-                </div>
-                <p>{t('menu.hemenKatilKisa')}</p>
-                {hemenKatilDugme(true)}
+            <div className="mn-hk-bant" ref={bantRef}>
+              <span className="mn-secenek-ikon" aria-hidden="true">
+                <IkSimsek />
+              </span>
+              <div className="mn-hk-metin">
+                <h3>{t('menu.hemenKatil')}</h3>
+                <p>{t('menu.hemenKatilAlt')}</p>
               </div>
+              {hemenKatilDugme(true)}
+            </div>
+            <div className="mn-secenekler">
               <div className="mn-secenek mn-sec-lacivert">
                 <div className="mn-sec-bas">
                   <span className="mn-secenek-ikon" aria-hidden="true">
@@ -557,23 +571,25 @@ export default function Menu() {
                   </span>
                   <h3>{t('menu.kodVarMi')}</h3>
                 </div>
-                <label className="kod-giris">
-                  <b>{KOD_ONEKI}</b>
-                  <input
-                    placeholder={t('menu.kodYerTutucu')}
-                    maxLength={4}
-                    aria-label={t('menu.lobiKodu')}
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    enterKeyHint="go"
-                    value={kod}
-                    onChange={e => setKod(e.target.value.toUpperCase().replace(KOD_HARF, '').slice(0, 4))}
-                  />
-                </label>
-                <Button type="submit" tur="iki">
-                  {t('menu.katil')}
-                </Button>
+                <div className="katil-satir">
+                  <label className="kod-giris">
+                    <b>{KOD_ONEKI}</b>
+                    <input
+                      placeholder={t('menu.kodYerTutucu')}
+                      maxLength={4}
+                      aria-label={t('menu.lobiKodu')}
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      enterKeyHint="go"
+                      value={kod}
+                      onChange={e => setKod(e.target.value.toUpperCase().replace(KOD_HARF, '').slice(0, 4))}
+                    />
+                  </label>
+                  <Button type="submit" tur="iki" blok={false}>
+                    {t('menu.katil')}
+                  </Button>
+                </div>
               </form>
               <div className="mn-secenek mn-sec-cerceve">
                 <div className="mn-sec-bas">
@@ -645,7 +661,7 @@ export default function Menu() {
       </div>
 
       {/* Telefon (≤640px): seçim özeti + Hemen Katıl ekranın altına yapışık (safe-area uyumlu) */}
-      <div className="mn-alt-cubuk">
+      <div className={`mn-alt-cubuk${bantGorunur ? ' bant-gorunur' : ''}`} aria-hidden={bantGorunur || undefined}>
         <p className="mn-ozet">{ozet ?? <span className="ipucu">{t('menu.konuSecIpucu')}</span>}</p>
         {hemenKatilDugme(false)}
       </div>
