@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
-import DamarArkaPlan from './DamarArkaPlan'
+import DevreHatlari from './DevreHatlari'
 import { UstBar } from './Logo'
 
 /** B3'te dolacak sayfaların geçici iskeleti: rota çalışıyor mu görmek için. */
@@ -8,7 +8,8 @@ export default function YapimAsamasi({ baslik, children }: { baslik: string; chi
   const { code } = useParams()
   return (
     <main className="sayfa">
-      <DamarArkaPlan yogunluk="sakin" />
+      <DevreHatlari kose="sag-kenar" ust={120} boyut={200} />
+      <DevreHatlari kose="sol-alt" boyut={200} />
       <UstBar sag={<span className="etiket">{code ? `${baslik} · ${code}` : baslik}</span>} />
       <div className="px-5 pt-4">
         <h1 className="baslik">

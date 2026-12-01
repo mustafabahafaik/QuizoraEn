@@ -42,13 +42,11 @@
   --kor: var(--marka);
   --kivilcim: #FFB15C;
   --altin: #FFC83D;
-  /* Sayfa arka planı (DamarArkaPlan): kenarda kırmızı hâle + lacivert damarlar + akan ışık. İnce ayar buradan. */
-  --damar-kirmizi-guc: .9;        /* kenardaki en yüksek kırmızı opaklığı (0–1); köşeler ~%15 daha yoğun */
-  --damar-bant-genislik: 24%;     /* kırmızının kenardan içeri söndüğü bant (ekranın yüzdesi); telefonda aşağıda %10 */
-  --damar-renk: var(--lacivert);  /* damar rengi */
-  --damar-isik-renk: #8C93FF;     /* akan ışığın rengi (çekirdek bunun beyaza yakın tonu) */
-  --damar-opaklik: .95;           /* damarların taban opaklığı */
-  --damar-hiz: 1;                 /* ışık hızı çarpanı (2× modda ayrıca 2.5 kat) */
+  /* Sayfa arka planı: DevreHatlari (Quizora'daki devre hatları). İnce ayar buradan. */
+  --devre-cizgi: var(--lacivert);      /* hatlar ve boş pedlerin çerçevesi */
+  --devre-cizgi-koyu: #6A6FE0;         /* koyu zeminde (yarış 2×, öğretmen ekranı) daha açık lacivert */
+  --devre-isik: var(--marka);          /* hattın içinden akan ışık + kırmızı ışıma */
+  --devre-ped: var(--marka);           /* dolu pedler ve ped parlaması */
   /* CEFR seviye skalası: A1 açık lacivert → B2 koyu kırmızı (beyaz küçük metinle ≥ 4.5:1) */
   --sv-a1: color-mix(in srgb, var(--lacivert) 72%, #fff);
   --sv-a2: var(--lacivert);
@@ -65,9 +63,6 @@
   --safe-ust: env(safe-area-inset-top, 0px);
   --safe-alt: env(safe-area-inset-bottom, 0px);
 }
-
-/* Telefonda kırmızı bant daha dar */
-@media (max-width: 640px) { :root { --damar-bant-genislik: 13%; } }
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
@@ -90,7 +85,7 @@
 @layer components {
   /* ---------- Sayfa kabuğu: 100dvh + safe-area ---------- */
   .sayfa { position: relative; min-height: 100dvh; padding-top: var(--safe-ust); padding-bottom: var(--safe-alt); isolation: isolate; overflow-x: hidden; }
-  .sayfa > :not(.hizc):not(.damar-ap) { position: relative; z-index: 1; }
+  .sayfa > :not(.hizc):not(.devre) { position: relative; z-index: 1; }
 
   /* ---------- Logo + üst çubuk ---------- */
   /* Logo: English Express görseli, altında sağa yaslı yatık "Quiz Arena" etiketi */
@@ -189,6 +184,32 @@
   .av-sec[aria-pressed=true]::after {
     content: ''; position: absolute; right: 2px; bottom: 2px; width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--zemin);
     background: var(--marka-koyu) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/13px no-repeat;
+  }
+
+  /* ---------- DevreHatlari: kenar şeridinde dolaşan hatlar, içeriğin ALTINDA (Quizora ile aynı geometri ve zamanlama) ---------- */
+  .devre { position: absolute; z-index: 0; pointer-events: none; }
+  .devre svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .devre .iz { fill: none; stroke: var(--devre-cizgi); stroke-opacity: .22; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .devre .isiklar { filter: drop-shadow(0 0 2px var(--devre-isik)) drop-shadow(0 0 5px color-mix(in srgb, var(--devre-isik) 70%, transparent)); }
+  .devre .isik {
+    fill: none; stroke: var(--devre-isik); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 12 200; stroke-dashoffset: 12;
+    animation: devre-akis calc(var(--s) / var(--devre-hiz, 1)) linear calc(var(--g) / var(--devre-hiz, 1)) infinite;
+  }
+  .devre .ped {
+    stroke: var(--devre-cizgi); stroke-opacity: .5; stroke-width: 2; transform-box: fill-box; transform-origin: center;
+    animation: devre-ped calc(var(--s) / var(--devre-hiz, 1)) linear calc(var(--g) / var(--devre-hiz, 1)) infinite;
+  }
+  .devre .ped.bos { fill: var(--devre-zemin, var(--zemin)); }
+  .devre .ped.dolu { fill: var(--devre-ped); fill-opacity: .45; }
+  .devre.koyu .iz { stroke: var(--devre-cizgi-koyu); stroke-opacity: .4; }
+  .devre.koyu .ped { stroke: var(--devre-cizgi-koyu); stroke-opacity: .6; }
+  .devre.koyu .ped.dolu { fill: var(--devre-ped); fill-opacity: .5; }
+  /* Telefon: köşe parçaları küçülür, yalnız sağ-üst ve sol-alt köşe kalır */
+  @media (max-width: 640px) {
+    .devre-sol-ust, .devre-sag-alt { display: none; }
+    .devre-sag-ust { transform: scale(.62); transform-origin: 100% 0; }
+    .devre-sol-alt { transform: scale(.62); transform-origin: 0 100%; }
   }
 
   /* ---------- HizCizgileri: logodaki E'nin üç lacivert çizgisi; kenardan içeri, içeriğin ALTINDA ---------- */
@@ -342,13 +363,19 @@
 @keyframes ha-kim { from { opacity: 0; transform: translateY(8px); } }
 
 @keyframes pist-akis { from { stroke-dashoffset: 12; } to { stroke-dashoffset: -100; } }
+@keyframes devre-akis { from { stroke-dashoffset: 12; } to { stroke-dashoffset: -100; } }
+@keyframes devre-ped {
+  0%, 85% {}
+  91% { fill: var(--devre-ped); fill-opacity: 1; stroke: var(--devre-ped); stroke-opacity: 1; transform: scale(1.55); filter: drop-shadow(0 0 4px var(--devre-ped)) drop-shadow(0 0 9px var(--marka-koyu)); }
+  100% {}
+}
 @keyframes hizc-isik { 0% { opacity: 0; transform: translateX(-110%); } 12% { opacity: var(--hc-isik); } 45%, 100% { opacity: 0; transform: translateX(240%); } }
 @keyframes hizc-isik-sag { 0% { opacity: 0; transform: translateX(240%); } 12% { opacity: var(--hc-isik); } 45%, 100% { opacity: 0; transform: translateX(-110%); } }
 @keyframes zipla { 0% { transform: scale(1); } 35% { transform: scale(1.14); } 65% { transform: scale(.96); } 100% { transform: scale(1); } }
 .zipla { animation: zipla .45s var(--zipla); }
 
-/* Hareketi azalt: animasyonlar kapanır; hız çizgilerinde ve pistte yalnız statik şerit kalır */
+/* Hareketi azalt: animasyonlar kapanır; devre hatlarında, hız çizgilerinde ve pistte yalnız statik iz kalır */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
-  .hizc i::after, .cs-pist .isik { display: none; }
+  .hizc i::after, .cs-pist .isik, .devre .isik { display: none; }
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import Alevler from '../components/Alevler'
 import CanliSerit from '../components/CanliSerit'
-import DamarArkaPlan from '../components/DamarArkaPlan'
+import DevreHatlari from '../components/DevreHatlari'
 import DikeySiralama from '../components/DikeySiralama'
 import { BaglantiBandi, HataEkrani, Yukleniyor } from '../components/Durum'
 import HizBildirimi from '../components/HizBildirimi'
@@ -219,8 +219,8 @@ export default function Oyun() {
   return (
     <main className={`sayfa oy-sayfa${hizli ? ' koyu-ekran' : ''}`}>
       <BaglantiBandi />
-      {/* Normal yarış açık zeminde (canli), 2× gece zeminde (gece + hızlı ışık) */}
-      <DamarArkaPlan yogunluk={hizli ? 'gece' : 'canli'} hiz={hizli} />
+      <DevreHatlari kose="sol-alt" boyut={180} soluk={!hizli} koyu={hizli} hiz={hizli ? 2.5 : 1} zemin={hizli ? 'var(--gece)' : undefined} />
+      <DevreHatlari kose="sag-alt" boyut={180} soluk={!hizli} koyu={hizli} hiz={hizli ? 2.5 : 1} zemin={hizli ? 'var(--gece)' : undefined} />
       {hizli && <Alevler son10={sayac.kalanMs <= 10000} />}
       <div className="icerik oyun-ust" ref={ekran}>
         <CanliSerit oyuncular={snapshot.players} benId={userId ?? ''} koyu={hizli} hizli={hizli} toplamSoru={toplam} ilkN={ilkN} />

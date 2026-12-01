@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import Avatar from '../components/Avatar'
 import Button from '../components/Button'
 import Cip from '../components/Cip'
-import DamarArkaPlan from '../components/DamarArkaPlan'
+import DevreHatlari from '../components/DevreHatlari'
 import DilAnahtari from '../components/DilAnahtari'
 import { BaglantiBandi, Yukleniyor } from '../components/Durum'
 import { GorevKarti, GorevPaneli } from '../components/Gorevler'
@@ -317,7 +317,10 @@ export default function Menu() {
   return (
     <main className="sayfa mn-sayfa">
       <BaglantiBandi />
-      <DamarArkaPlan yogunluk="canli" />
+      <DevreHatlari kose="sol-ust" boyut={300} />
+      <DevreHatlari kose="sag-ust" boyut={300} />
+      <DevreHatlari kose="sol-alt" boyut={300} />
+      <DevreHatlari kose="sag-alt" boyut={300} />
       <div className="icerik">
         <header className="ust-bar">
           <div className="ust-sol">

@@ -8,7 +8,7 @@ import { Konfeti, MARKA_KONFETI } from '../components/CalismaPaneli'
 import Cip from '../components/Cip'
 import { BaglantiBandi, HataEkrani, Yukleniyor } from '../components/Durum'
 import HizCizgileri from '../components/HizCizgileri'
-import DamarArkaPlan from '../components/DamarArkaPlan'
+import DevreHatlari from '../components/DevreHatlari'
 import HizRozeti from '../components/HizRozeti'
 import { IkCarpi, IkKisiler, IkTik, Tac } from '../components/Ikon'
 import KademeRozet from '../components/KademeRozet'
@@ -93,7 +93,8 @@ export default function Sinif() {
   return (
     <main className={`sayfa sn-sinif${hizli && faz === 'yaris' ? ' koyu-ekran' : ''}`}>
       <BaglantiBandi />
-      <DamarArkaPlan yogunluk={hizli && faz === 'yaris' ? 'gece' : 'canli'} hiz={hizli && faz === 'yaris'} />
+      <DevreHatlari kose="sag-kenar" ust="orta" boyut={260} soluk koyu={hizli && faz === 'yaris'} hiz={hizli && faz === 'yaris' ? 2.5 : 1} zemin={hizli && faz === 'yaris' ? 'var(--gece)' : undefined} />
+      <DevreHatlari kose="sol-alt" boyut={240} soluk koyu={hizli && faz === 'yaris'} hiz={hizli && faz === 'yaris' ? 2.5 : 1} zemin={hizli && faz === 'yaris' ? 'var(--gece)' : undefined} />
       {hizli && faz === 'yaris' && <Alevler son10={sayac.kalanMs <= 10000} />}
       <div className="icerik sn-icerik">
         <header className="ust-bar">
