@@ -4,7 +4,7 @@
    avatar ızgarası ve Sonucum paneli kendi içinde kayar. */
 
 /* Yalnızca web'de görünen öğeler (mobilde hiç kutu oluşturmaz → mobil düzen aynı kalır) */
-.lp-web-oyna, .lp-adimlar-serit, .dikey-siralama, .sn-baslik, .mn-logo { display: none; }
+.dikey-siralama, .sn-baslik, .mn-logo { display: none; }
 
 @media (min-width: 1024px) {
   /* ---------- Genel: tek ekran, sayfa kaymaz ---------- */
@@ -24,27 +24,6 @@
   .ic-kaydir::-webkit-scrollbar-thumb, .pf-izgara .av-secici::-webkit-scrollbar-thumb, .mn-sayfa .lider::-webkit-scrollbar-thumb, .sn-panel::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--lacivert) 35%, transparent); border-radius: 99px; }
   .baslik { font-size: clamp(40px, 5.6vh, 56px); }
 
-  /* ---------- Açılış ---------- */
-  .lp-sayfa { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-  .lp-hero { display: flex; align-items: center; padding: clamp(16px, 4vh, 60px) 48px; }
-  .lp-hero-ic { width: 100%; }
-  .lp-hero h1 { font-size: clamp(56px, 7vw, 96px); }
-  .lp-web-oyna { display: flex; width: 280px; margin-top: clamp(20px, 4vh, 36px); }
-  .lp-mobil-oyna { display: none; }
-  .lp-sinav { grid-template-columns: repeat(2, clamp(170px, 27vh, 230px)); }
-  /* 4 seviye kartı 2×2 kare: yükseklik iki satıra göre */
-  .lp-seviyeler { grid-template-columns: repeat(2, clamp(140px, 21vh, 200px)); gap: 14px; }
-  .lp-seviyeler .lp-s { aspect-ratio: 1; border-radius: 22px; }
-  .lp-seviyeler .lp-s b { font-size: clamp(52px, 8vh, 68px); }
-  .lp-secim { width: auto; }
-  .lp-adimlar-serit {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 1200px; margin: 0 auto;
-    padding: 0 48px 52px; list-style: none; /* alt kenar dekorunun üstünde */
-  }
-  .lp-adimlar-serit li { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--kart); /* opak: altta kırmızı hâle var */ box-shadow: 0 1px 2px color-mix(in srgb, var(--metin) 6%, transparent), 0 4px 14px color-mix(in srgb, var(--metin) 6%, transparent); font: 600 14px var(--font-govde); color: var(--metin); }
-  .lp-adimlar-serit b { font: 800 16px var(--font-baslik); color: var(--marka-koyu); margin-right: 4px; }
-  .lp-adim-ikon { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--lacivert) 10%, transparent); color: var(--lacivert); }
-  .lp-adim-ikon svg { width: 20px; height: 20px; }
 
   /* ---------- Profil: solda kart, sağda ad + avatar ızgarası ---------- */
   .pf-sayfa .icerik {
@@ -368,7 +347,6 @@
   .oy-sayfa .sure-halka { zoom: 1.35; }
   .oy-sayfa .soru-kart { padding: 12px 16px 14px 20px; }
   .oy-sayfa .soru-kart .metin { margin-top: 8px; }
-  .lp-adimlar-serit li { padding: 10px 14px; }
 }
 
 @media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
