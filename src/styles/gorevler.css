@@ -1,0 +1,162 @@
+/* Günlük görevler paneli (çekmece). Gorevler.tsx içinden yüklenir.
+   Telefonda tam ekran, tablette 480px, masaüstünde 560px sağdan açılır. Menüdeki kompakt kart (.gorev-kart) ekranlar.css'te. */
+
+.gp-kap {
+  position: fixed; inset: 0; z-index: 85;
+  /* Beyaz küçük metnin altındaki kırmızı: #ED1C24 ile gözle aynı, beyazla 4.53:1 (WCAG AA) */
+  --gp-kirmizi: #E81A21;
+}
+.gp-perde { position: absolute; inset: 0; background: color-mix(in srgb, var(--gece) 50%, transparent); animation: gpPerde .25s ease both; }
+
+/* ---------- Panel kabuğu ---------- */
+.gp-panel {
+  position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden auto; overscroll-behavior: contain;
+  background: var(--zemin); animation: gpYukari .35s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes gpYukari { from { transform: translateY(100%); } }
+@keyframes gpSagdan { from { transform: translateX(100%); } }
+@media (min-width: 641px) {
+  .gp-panel {
+    left: auto; width: 480px; border-radius: 24px 0 0 24px; animation-name: gpSagdan;
+    box-shadow: -24px 0 50px -24px color-mix(in srgb, var(--metin) 60%, transparent);
+  }
+}
+@media (min-width: 1024px) { .gp-panel { width: 560px; } }
+
+/* ---------- Lacivert başlık bandı: beyaz başlık, geri sayım, ilerleme halkası; alt kenar hafif yatık ---------- */
+.gp-ust {
+  --gp-egim: 18px;
+  flex: none; position: relative; display: flex; align-items: center; gap: 16px;
+  padding: calc(20px + var(--safe-ust)) 14px calc(22px + var(--gp-egim)) 24px;
+  background: linear-gradient(160deg, var(--lacivert) 0%, var(--lacivert) 60%, var(--lacivert-koyu) 100%); color: #fff;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--gp-egim)), 0 100%);
+}
+.gp-ust-metin { flex: 1; min-width: 0; }
+.gp-ust h2 { font: italic 800 30px/1.05 var(--font-baslik); letter-spacing: -.015em; }
+.gp-ust p { margin-top: 8px; font: 500 15px/1.4 var(--font-govde); color: rgba(255, 255, 255, .88); }
+.gp-ust p b { color: #fff; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gp-kapat {
+  align-self: flex-start; flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -6px; border-radius: 14px;
+  color: #fff; background: rgba(255, 255, 255, .12); transition: background .15s;
+}
+@media (hover: hover) { .gp-kapat:hover { background: rgba(255, 255, 255, .22); } }
+.gp-kapat:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.gp-halka { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.gp-halka-daire { position: relative; display: grid; place-items: center; width: 64px; height: 64px; }
+.gp-halka svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.gp-halka circle { fill: none; stroke-width: 6; }
+.gp-halka .iz { stroke: rgba(255, 255, 255, .22); }
+.gp-halka .dolu { stroke: #fff; stroke-linecap: round; transition: stroke-dashoffset .6s ease; }
+.gp-halka b { position: relative; font: 800 17px/1 var(--font-baslik); font-variant-numeric: tabular-nums; }
+.gp-halka small { font: 700 13px/1 var(--font-govde); color: rgba(255, 255, 255, .88); }
+
+/* ---------- Gövde: kartlar dikeyde ferah dağılır, ödül kartı en altta ---------- */
+.gp-govde { flex: 1 0 auto; display: flex; flex-direction: column; gap: 14px; padding: 18px 20px calc(24px + var(--safe-alt)); }
+@media (min-width: 641px) { .gp-govde { padding: 22px 28px 28px; } }
+.gp-liste { flex: 1 0 auto; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: center; gap: clamp(14px, 3vh, 30px); }
+
+/* Görev kartı */
+.gp-satir, .gp-bonus {
+  position: relative; display: flex; align-items: center; gap: 16px; padding: 22px; border-radius: 20px;
+  transition: background .3s, border-color .3s, opacity .3s, box-shadow .3s;
+}
+.gp-satir { background: #fff; border: 2px solid transparent; box-shadow: var(--golge); }
+.gp-ikon {
+  position: relative; flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px;
+  background: color-mix(in srgb, var(--lacivert) 9%, transparent); color: var(--lacivert);
+}
+.gp-ikon svg { width: 26px; height: 26px; }
+.gp-orta { flex: 1; min-width: 0; }
+.gp-orta b { display: block; font: 800 18px/1.25 var(--font-baslik); color: var(--metin); }
+.gp-orta small { display: block; margin-top: 4px; font: 500 14px/1.4 var(--font-govde); }
+
+/* İlerleme: 10px, yuvarlak uç; dolu kısım kırmızı, boş kısım açık lacivert */
+.gp-ilerleme { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.gp-cubuk { flex: 1; height: 10px; border-radius: 99px; background: color-mix(in srgb, var(--lacivert) 14%, #fff); overflow: hidden; }
+.gp-cubuk i { display: block; height: 100%; border-radius: inherit; background: #ED1C24; transition: width .5s ease; }
+.gp-sayac { flex: none; font: 800 16px/1 var(--font-baslik); color: var(--metin); font-variant-numeric: tabular-nums; }
+
+.gp-sag { flex: none; display: flex; align-items: center; align-self: flex-start; }
+/* XP ödülü: kırmızı rozet, beyaz 16px kalın yazı */
+.gp-xp { padding: 7px 12px; border-radius: 99px; background: var(--gp-kirmizi); color: #fff; font: 800 16px/1 var(--font-baslik); white-space: nowrap; box-shadow: 0 3px 0 var(--marka-koyu); }
+
+.gp-kisayol {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; min-height: 40px; padding: 0 14px; border-radius: 10px;
+  background: color-mix(in srgb, var(--lacivert) 9%, transparent); color: var(--lacivert); font: 800 15px var(--font-baslik);
+  transition: background .15s, color .15s;
+}
+@media (hover: hover) { .gp-kisayol:hover { background: var(--lacivert); color: #fff; } }
+.gp-kisayol:focus-visible, .gp-al:focus-visible { outline: 3px solid color-mix(in srgb, var(--lacivert) 45%, transparent); outline-offset: 2px; }
+
+/* "Ödülünü al": yeşil, beyaz kalın yazı (#13805A üzerinde beyaz 5:1) */
+.gp-al {
+  margin-top: 14px; min-height: 46px; padding: 0 20px; border-radius: 12px; background: var(--dogru); color: #fff;
+  font: 800 16px var(--font-baslik); white-space: nowrap; box-shadow: 0 4px 0 var(--dogru-koyu); transition: transform .08s, box-shadow .08s;
+}
+.gp-al:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--dogru-koyu); }
+.gp-al:disabled { opacity: .6; cursor: progress; }
+.gp-alindi { display: inline-flex; align-items: center; gap: 4px; font: 800 15px var(--font-baslik); color: var(--dogru-koyu); white-space: nowrap; }
+
+/* Tamamlandı: yeşil çerçeve + ✓ işareti + Ödülünü al */
+.gp-satir.hazir { border-color: var(--dogru); background: #F4FBF7; animation: gpHazir 2.2s ease-in-out infinite; }
+@keyframes gpHazir { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--dogru) 16%, transparent), var(--golge); } }
+.gp-satir.hazir .gp-ikon { background: color-mix(in srgb, var(--dogru) 14%, transparent); color: var(--dogru-koyu); }
+.gp-satir.hazir .gp-cubuk i, .gp-satir.alindi .gp-cubuk i { background: var(--dogru); }
+.gp-tamam-isaret {
+  position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--dogru); color: #fff; box-shadow: 0 0 0 3px #fff;
+}
+.gp-tamam-isaret svg { width: 14px; height: 14px; }
+.gp-satir.alindi { opacity: .7; background: #F3F8F5; border-color: color-mix(in srgb, var(--dogru) 30%, transparent); box-shadow: none; }
+.gp-satir.alindi .gp-ikon { background: var(--dogru); color: #fff; }
+
+/* ---------- Ödül kartı: lacivert → kırmızı dolu zemin, beyaz yazı, kupa ---------- */
+/* Geçiş koyu kırmızıda biter (#C9141C): küçük beyaz metin de her yerde ≥ 4.5:1 */
+.gp-bonus {
+  flex: none; margin-top: auto; color: #fff; border: 0;
+  background: linear-gradient(115deg, var(--lacivert) 0%, #5A2378 52%, var(--marka-koyu) 100%);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--lacivert-koyu) 80%, var(--marka-koyu)), 0 18px 32px -18px rgba(40, 6, 40, .7);
+}
+.gp-bonus .gp-ikon { background: rgba(255, 255, 255, .18); color: #fff; }
+.gp-bonus .gp-orta b { color: #fff; }
+.gp-bonus .gp-orta small { color: rgba(255, 255, 255, .92); }
+.gp-bonus .gp-sag { align-self: center; }
+.gp-ikon-kupa { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #FFD37A; }
+.gp-bonus .gp-al { margin: 0; background: #fff; color: var(--marka-koyu); box-shadow: 0 4px 0 rgba(60, 0, 10, .45); }
+.gp-bonus .gp-alindi { color: #fff; }
+.gp-bonus.kilitli { opacity: .55; }
+.gp-bonus.hazir { animation: gpBonusParla 1.8s ease-in-out infinite; }
+@keyframes gpBonusParla {
+  0%, 100% { box-shadow: 0 4px 0 color-mix(in srgb, var(--lacivert-koyu) 80%, var(--marka-koyu)), 0 0 0 0 rgba(237, 28, 36, .0), 0 18px 32px -18px rgba(40, 6, 40, .7); }
+  50% { box-shadow: 0 4px 0 color-mix(in srgb, var(--lacivert-koyu) 80%, var(--marka-koyu)), 0 0 26px 6px rgba(237, 28, 36, .45), 0 18px 32px -18px rgba(40, 6, 40, .7); }
+}
+.gp-bonus.alindi { opacity: .75; }
+
+/* ---------- Diğer ---------- */
+.gp-kutlama { padding: 12px 16px; border-radius: 14px; background: var(--dogru); color: #fff; font: 800 16px var(--font-baslik); text-align: center; animation: czPop .5s var(--zipla) both; position: relative; z-index: 1; }
+.gp-panel .konfeti { z-index: 2; }
+.gp-iskelet { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.gp-iskelet span { height: 120px; border-radius: 20px; background: linear-gradient(90deg, var(--yuzey) 0%, var(--yuzey-acik) 50%, var(--yuzey) 100%); background-size: 200% 100%; animation: dfIskelet 1.2s linear infinite; }
+
+/* Kısa masaüstü pencereleri (≤820px yükseklik, ör. 1366×768): her şey kaydırmadan sığsın */
+@media (min-width: 641px) and (max-height: 820px) {
+  .gp-ust { --gp-egim: 14px; padding-top: 16px; padding-bottom: calc(16px + var(--gp-egim)); }
+  .gp-govde { padding-top: 16px; padding-bottom: 18px; }
+  .gp-satir, .gp-bonus { padding: 16px 22px; }
+  .gp-ilerleme { margin-top: 10px; }
+  .gp-kisayol, .gp-al { margin-top: 10px; }
+}
+
+/* Telefon: biraz daha sıkı */
+@media (max-width: 640px) {
+  .gp-ust { padding-left: 20px; gap: 12px; }
+  .gp-ust h2 { font-size: 26px; }
+  .gp-satir, .gp-bonus { padding: 18px; gap: 14px; }
+  .gp-halka-daire { width: 56px; height: 56px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gp-perde, .gp-panel, .gp-satir.hazir, .gp-bonus.hazir, .gp-kutlama, .gp-iskelet span { animation: none; }
+  .gp-cubuk i, .gp-satir, .gp-bonus, .gp-al, .gp-halka .dolu { transition: none; }
+}

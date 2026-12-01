@@ -79,3 +79,6 @@ export const IkSimsekCizgi = ({ boyut }: IkP) => (
 export const IkDefterCizgi = ({ boyut }: IkP) => (
   <Ik boyut={boyut}><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" /><path d="M9 3v18" /><path d="M12.5 8h3.5M12.5 12h3.5" /></Ik>
 )
+export const IkKilit = ({ boyut }: IkP) => (
+  <Ik boyut={boyut}><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /><path d="M12 14.5v2.5" /></Ik>
+)
