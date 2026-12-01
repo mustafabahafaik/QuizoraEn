@@ -41,8 +41,8 @@
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 1200px; margin: 0 auto;
     padding: 0 48px clamp(16px, 3vh, 32px); list-style: none;
   }
-  .lp-adimlar-serit li { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, .7); box-shadow: 0 1px 2px color-mix(in srgb, var(--metin) 6%, transparent), 0 4px 14px color-mix(in srgb, var(--metin) 6%, transparent); font: 600 14px var(--font-govde); color: var(--metin); }
-  .lp-adimlar-serit b { font: 800 16px var(--font-baslik); color: var(--marka); margin-right: 4px; }
+  .lp-adimlar-serit li { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--kart); /* opak: altta kırmızı hâle var */ box-shadow: 0 1px 2px color-mix(in srgb, var(--metin) 6%, transparent), 0 4px 14px color-mix(in srgb, var(--metin) 6%, transparent); font: 600 14px var(--font-govde); color: var(--metin); }
+  .lp-adimlar-serit b { font: 800 16px var(--font-baslik); color: var(--marka-koyu); margin-right: 4px; }
   .lp-adim-ikon { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--lacivert) 10%, transparent); color: var(--lacivert); }
   .lp-adim-ikon svg { width: 20px; height: 20px; }
 

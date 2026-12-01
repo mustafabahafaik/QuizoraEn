@@ -26,7 +26,7 @@
   --lacivert-koyu: #1F2270;  /* buton alt gölgesi / basılı lacivert */
   /* Metin ve yüzeyler */
   --metin: #161A45;
-  --soluk: rgba(22, 26, 69, .62);
+  --soluk: rgba(22, 26, 69, .70); /* kenardaki kırmızı hâlenin üstünde de ≥ 4.5:1 */
   --zemin: #F6F7FB;
   --kart: #FFFFFF;
   --yuzey: #E9EBF5;          /* sekme yuvası, iskelet, basılı açık zemin */
@@ -42,6 +42,13 @@
   --kor: var(--marka);
   --kivilcim: #FFB15C;
   --altin: #FFC83D;
+  /* Sayfa arka planı (DamarArkaPlan): kenarda kırmızı hâle + lacivert damarlar + akan ışık. İnce ayar buradan. */
+  --damar-kirmizi-guc: .3;        /* kenardaki en yüksek kırmızı opaklığı (0–1); köşeler ~%15 daha yoğun */
+  --damar-bant-genislik: 18%;     /* kırmızının kenardan içeri söndüğü bant (ekranın yüzdesi); telefonda aşağıda %10 */
+  --damar-renk: var(--lacivert);  /* damar rengi */
+  --damar-isik-renk: #8C93FF;     /* akan ışığın rengi (çekirdek bunun beyaza yakın tonu) */
+  --damar-opaklik: .32;           /* damarların taban opaklığı */
+  --damar-hiz: 1;                 /* ışık hızı çarpanı (2× modda ayrıca 2.5 kat) */
   /* CEFR seviye skalası: A1 açık lacivert → B2 koyu kırmızı (beyaz küçük metinle ≥ 4.5:1) */
   --sv-a1: color-mix(in srgb, var(--lacivert) 72%, #fff);
   --sv-a2: var(--lacivert);
@@ -49,6 +56,7 @@
   --sv-b2: var(--marka-koyu);
   /* Anlam: kırmızı hem marka hem "yanlış" → yanlış her zaman ✗ ikonu + sarsılma ile */
   --dogru: #13805A;
+  --dogru-koyu: #0C6044;      /* kırmızı hâlenin üstündeki küçük yeşil metin (≥ 4.5:1) */
   --yanlis: #C8102E;
   --cizgi: rgba(46, 49, 146, .14);
   --golge: 0 1px 0 rgba(46, 49, 146, .06), 0 12px 28px -14px rgba(46, 49, 146, .38);
@@ -57,6 +65,9 @@
   --safe-ust: env(safe-area-inset-top, 0px);
   --safe-alt: env(safe-area-inset-bottom, 0px);
 }
+
+/* Telefonda kırmızı bant daha dar */
+@media (max-width: 640px) { :root { --damar-bant-genislik: 10%; } }
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
@@ -79,7 +90,7 @@
 @layer components {
   /* ---------- Sayfa kabuğu: 100dvh + safe-area ---------- */
   .sayfa { position: relative; min-height: 100dvh; padding-top: var(--safe-ust); padding-bottom: var(--safe-alt); isolation: isolate; overflow-x: hidden; }
-  .sayfa > :not(.hizc) { position: relative; z-index: 1; }
+  .sayfa > :not(.hizc):not(.damar-ap) { position: relative; z-index: 1; }
 
   /* ---------- Logo + üst çubuk ---------- */
   /* Logo: English Express görseli, altında sağa yaslı yatık "Quiz Arena" etiketi */
