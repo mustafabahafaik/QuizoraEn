@@ -273,7 +273,16 @@ export default function Menu() {
       git('/yanlislarim')
       return
     }
-    const hedef = id === 'quick1' ? '#mn-adim3' : id === 'friends2' ? '.mn-secenekler' : '.mn-konular'
+    // Sınıf yarışı görevi: menüdeki "Kodun var mı?" alanına kaydırıp odaklan
+    if (id === 'class1') {
+      window.setTimeout(() => {
+        const alan = document.querySelector<HTMLInputElement>('.mn-sec-kod input')
+        alan?.scrollIntoView({ block: 'center', behavior: azHareket() ? 'auto' : 'smooth' })
+        alan?.focus({ preventScroll: true })
+      }, 60)
+      return
+    }
+    const hedef = id === 'quick1' ? '.mn-hk-bant' : id === 'friends2' ? '.mn-secenekler' : '.mn-konular'
     window.setTimeout(() => document.querySelector(hedef)?.scrollIntoView({ block: 'center', behavior: azHareket() ? 'auto' : 'smooth' }), 60)
   }
 
