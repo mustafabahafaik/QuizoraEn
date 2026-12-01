@@ -14,6 +14,7 @@ import { useSes } from '../hooks/useSes'
 import type { Anahtar } from '../i18n'
 import type { Seviye } from '../types'
 import { useSession } from '../hooks/useSession'
+import { KOD_ONEKI } from '../hooks/kod'
 import '../styles/acilis.css'
 
 const K_SEVIYE = 'quizoraen.seviye'
@@ -391,7 +392,7 @@ export default function Acilis() {
               <div className="ac-ekran-qr">
                 <OrnekQr />
                 <span className="ac-ekran-kod-etiket">{t('acilis.sinifOrnekKod')}</span>
-                <b className="ac-ekran-kod">QZ-7K4M</b>
+                <b className="ac-ekran-kod">{KOD_ONEKI}7K4M</b>
               </div>
               <div className="ac-ekran-yan">
                 <span className="ac-ekran-etiket">
