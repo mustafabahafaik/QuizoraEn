@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import Avatar, { AVATAR_KEYS } from '../components/Avatar'
+import Avatar, { AVATAR_KEYS, avatarAnahtari } from '../components/Avatar'
 import AvatarSecici from '../components/AvatarSecici'
 import Button from '../components/Button'
 import DilAnahtari from '../components/DilAnahtari'
@@ -48,7 +48,7 @@ export default function Profil() {
     dolduruldu.current = true
     if (profile) {
       setAd(profile.displayName)
-      setAvatar(profile.avatarKey)
+      setAvatar(avatarAnahtari(profile.avatarKey))
       setFotoUrl(profile.photoUrl)
     } else {
       setAvatar(AVATAR_KEYS[Math.floor(Math.random() * AVATAR_KEYS.length)])
