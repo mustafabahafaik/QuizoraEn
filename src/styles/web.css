@@ -39,7 +39,7 @@
   .lp-secim { width: auto; }
   .lp-adimlar-serit {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 1200px; margin: 0 auto;
-    padding: 0 48px clamp(16px, 3vh, 32px); list-style: none;
+    padding: 0 48px 52px; list-style: none; /* alt kenardaki boru hattının (≈ 41px) üstünde kalsın */
   }
   .lp-adimlar-serit li { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--kart); /* opak: altta kırmızı hâle var */ box-shadow: 0 1px 2px color-mix(in srgb, var(--metin) 6%, transparent), 0 4px 14px color-mix(in srgb, var(--metin) 6%, transparent); font: 600 14px var(--font-govde); color: var(--metin); }
   .lp-adimlar-serit b { font: 800 16px var(--font-baslik); color: var(--marka-koyu); margin-right: 4px; }
@@ -140,7 +140,7 @@
 
   /* ---------- Oyun: sol durum (dikey) · orta soru · sağ dikey sıralama ---------- */
   .oy-sayfa .icerik {
-    max-width: none; height: 100%; padding: clamp(16px, 3.5vh, 36px) 32px 16px; display: grid; column-gap: 32px;
+    max-width: none; height: 100%; padding: 52px 56px 16px; /* kenar boru hatlarının (≈ 41px) içinde */ display: grid; column-gap: 32px;
     grid-template-columns: 200px minmax(0, 760px) 300px; justify-content: center; align-content: start; grid-auto-rows: min-content;
   }
   .oy-sayfa .cs { display: none; }

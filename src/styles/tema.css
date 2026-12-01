@@ -43,11 +43,11 @@
   --kivilcim: #FFB15C;
   --altin: #FFC83D;
   /* Sayfa arka planı (DamarArkaPlan): kenarda kırmızı hâle + lacivert damarlar + akan ışık. İnce ayar buradan. */
-  --damar-kirmizi-guc: .3;        /* kenardaki en yüksek kırmızı opaklığı (0–1); köşeler ~%15 daha yoğun */
-  --damar-bant-genislik: 18%;     /* kırmızının kenardan içeri söndüğü bant (ekranın yüzdesi); telefonda aşağıda %10 */
+  --damar-kirmizi-guc: .9;        /* kenardaki en yüksek kırmızı opaklığı (0–1); köşeler ~%15 daha yoğun */
+  --damar-bant-genislik: 24%;     /* kırmızının kenardan içeri söndüğü bant (ekranın yüzdesi); telefonda aşağıda %10 */
   --damar-renk: var(--lacivert);  /* damar rengi */
   --damar-isik-renk: #8C93FF;     /* akan ışığın rengi (çekirdek bunun beyaza yakın tonu) */
-  --damar-opaklik: .32;           /* damarların taban opaklığı */
+  --damar-opaklik: .95;           /* damarların taban opaklığı */
   --damar-hiz: 1;                 /* ışık hızı çarpanı (2× modda ayrıca 2.5 kat) */
   /* CEFR seviye skalası: A1 açık lacivert → B2 koyu kırmızı (beyaz küçük metinle ≥ 4.5:1) */
   --sv-a1: color-mix(in srgb, var(--lacivert) 72%, #fff);
@@ -67,7 +67,7 @@
 }
 
 /* Telefonda kırmızı bant daha dar */
-@media (max-width: 640px) { :root { --damar-bant-genislik: 10%; } }
+@media (max-width: 640px) { :root { --damar-bant-genislik: 13%; } }
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; }

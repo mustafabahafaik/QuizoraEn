@@ -1,13 +1,13 @@
-import { useMemo, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 
 /**
- * Sayfa arka plan dekoru: ekranın kenarlarında yumuşak kırmızı hâle + içinden geçen lacivert damarlar,
- * damarların üzerinden ara ara ışık akar. İçerik alanı açık zeminde kalır; kırmızı ve damarlar kenardan
- * içeri söner. Sabit katman (fixed, z-index 0, pointer-events none); içerik her zaman üstünde.
+ * Sayfa arka plan dekoru: ekran kenarlarında yumuşak kırmızı hâle + kenarlara paralel uzanan lacivert BORU hatları.
+ * Her hat logodaki "E" harfinin üç çizgisi gibi yan yana 3 paralel borudur; köşelerde aynı merkezli çeyrek daire
+ * dirseklerle 90° döner, uçları logodaki şerit gibi -12° yatık kesilir. Işık boruların içinden, üç boruda peş peşe akar.
+ * Sabit katman (fixed, z-index 0, pointer-events none); içerik her zaman üstünde.
  *
- * - Damarlar sabit tohumla üretilir: her açılışta aynı görünür.
- * - Tek SVG; köşe ve kenar parçaları iç <svg>'lerde, kendi viewBox'larıyla ve preserveAspectRatio "meet"
- *   ile köşeye/kenara yaslanır: hiçbir ekran oranında gerilmez.
+ * - Geometri elle tanımlıdır: sol-üst köşe için yazılan L hattı, ekranın gerçek piksel ölçüsüyle hesaplanıp diğer
+ *   köşelere aynalanır. Ölçekleme yok: hiçbir ekran oranında gerilmez, dirsekler bozulmaz.
  * - Yalnızca stroke-dashoffset ve opacity anime edilir (CSS). Ortak tek blur filtresi yalnız geniş ekranda.
  * - Ayarlar tema.css'te: --damar-kirmizi-guc, --damar-bant-genislik, --damar-renk, --damar-isik-renk,
  *   --damar-opaklik, --damar-hiz.
@@ -23,181 +23,154 @@ interface Props {
 }
 
 // ---------------------------------------------------------------------
-// Sabit tohumlu üretim (mulberry32)
+// Ölçüler: masaüstü / telefon
 // ---------------------------------------------------------------------
-function tohumlu(tohum: number) {
-  let a = tohum >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
+interface Olcu {
+  t: number // boru kalınlığı
+  e: number // hattın kenardan uzaklığı (dıştaki borunun dış kenarı)
+  r: number // içteki borunun dirsek yarıçapı
 }
+const MASAUSTU: Olcu = { t: 6, e: 16, r: 18 }
+const TELEFON: Olcu = { t: 3.6, e: 2, r: 8 } // demet 2–17px: içerik (20px) ile arasında boşluk kalır
+const EGIM = Math.tan((12 * Math.PI) / 180) // uçlardaki yatık kesim (logodaki şerit)
 
-type Nokta = [number, number]
-const yuvarla = (n: number) => Math.round(n * 10) / 10
-
-/** Catmull-Rom → kübik bezier; i. parça (p[i] → p[i+1]) için "C" komutu. */
-function parca(p: Nokta[], i: number): string {
-  const p0 = p[Math.max(0, i - 1)]
-  const p1 = p[i]
-  const p2 = p[i + 1]
-  const p3 = p[Math.min(p.length - 1, i + 2)]
-  const c1: Nokta = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6]
-  const c2: Nokta = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]
-  return `C${yuvarla(c1[0])} ${yuvarla(c1[1])} ${yuvarla(c2[0])} ${yuvarla(c2[1])} ${yuvarla(p2[0])} ${yuvarla(p2[1])}`
-}
-const tamYol = (p: Nokta[]) => `M${yuvarla(p[0][0])} ${yuvarla(p[0][1])}` + p.slice(0, -1).map((_, i) => parca(p, i)).join('')
-const parcaYol = (p: Nokta[], i: number) => `M${yuvarla(p[i][0])} ${yuvarla(p[i][1])}${parca(p, i)}`
-
-/** Organik bir damar ekseni: başlangıç, yön (derece), boy; her adımda yön hafifçe kıvrılır, adımlar kısalır. */
-function eksen(r: () => number, bas: Nokta, aci: number, boy: number, adim: number): Nokta[] {
-  const p: Nokta[] = [bas]
-  let a = (aci * Math.PI) / 180
-  let kalan = boy
-  for (let i = 0; i < adim; i++) {
-    a += ((r() - 0.5) * 36 * Math.PI) / 180 // ±18°
-    const l = kalan * (0.42 - i * 0.04 + r() * 0.08)
-    kalan -= l
-    const [x, y] = p[p.length - 1]
-    p.push([x + Math.cos(a) * l, y + Math.sin(a) * l])
-  }
-  return p
-}
-
-interface Cizgi { d: string; w: number }
-interface Damar {
-  /** Kalından inceye parçalar (inceldikçe biter) + dallar ve kılcallar */
-  cizgiler: Cizgi[]
-  /** Işığın aktığı ana eksen (pathLength 100) */
-  yol: string
-  kalin: number
-  s: number // ışığın damar boyunca akış süresi (sn), 3–7
-  g: number // gecikme (sn), negatif başlatılır: açılışta ışıklar dağınık
-  isik: boolean
-  ikincil: boolean // telefonda ışığı gizlenir
-}
-
-/** Tek damar: ana eksen 4 parça (kalınlık azalır) + 2–3 dal (+ dal başına bazen bir kılcal). */
-function damarUret(r: () => number, bas: Nokta, aci: number, boy: number, kalin: number): Omit<Damar, 'isik' | 'ikincil'> {
-  const ana = eksen(r, bas, aci, boy, 4)
-  const oranlar = [1, 0.72, 0.48, 0.28]
-  const cizgiler: Cizgi[] = ana.slice(0, -1).map((_, i) => ({ d: parcaYol(ana, i), w: kalin * oranlar[i] }))
-  const dalSayisi = 2 + Math.floor(r() * 2)
-  for (let k = 0; k < dalSayisi; k++) {
-    const i = 1 + Math.floor(r() * 2) // 2. ya da 3. düğümden çıkar
-    const [x0, y0] = ana[i]
-    const [x1, y1] = ana[i + 1]
-    const yon = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI
-    const sap = (r() < 0.5 ? -1 : 1) * (28 + r() * 22)
-    const dal = eksen(r, ana[i], yon + sap, boy * (0.3 + r() * 0.18), 3)
-    dal.slice(0, -1).forEach((_, j) => cizgiler.push({ d: parcaYol(dal, j), w: kalin * oranlar[i] * [0.55, 0.35, 0.2][j] }))
-    if (r() < 0.55) {
-      const kil = eksen(r, dal[1], yon + sap * 1.8, boy * 0.14, 2)
-      kil.slice(0, -1).forEach((_, j) => cizgiler.push({ d: parcaYol(kil, j), w: kalin * 0.16 * (j ? 0.6 : 1) }))
-    }
-  }
-  const s = 3 + r() * 4
-  return { cizgiler, yol: tamYol(ana), kalin, s, g: r() * (s / 0.4) }
-}
-
-// ---------------------------------------------------------------------
-// Parçalar: 4 köşe (2 damar) + 4 kenar ortası (1 damar) = 12 damar
-// ---------------------------------------------------------------------
-interface Parca {
+/**
+ * Hat tanımı (sol-üst köşe koordinatlarında): dikey kol köşeden `dikey` px aşağı, yatay kol `yatay` px sağa uzanır.
+ * `yon`: ışığın akış yönü (dikey kolun ucundan yatay kolun ucuna ya da tersi). `ayna`: hangi köşeye çevrileceği.
+ */
+interface Hat {
   ad: string
-  /** iç svg konumu (dış svg'nin yüzdesi) */
-  x: string; y: string; w: string; h: string
-  vb: [number, number]
-  hiza: string // preserveAspectRatio
-  kose: boolean
-  damarlar: Damar[]
+  ayna: 'sol-ust' | 'sag-ust' | 'sol-alt'
+  dikey: (w: number, h: number) => number
+  yatay: (w: number, h: number) => number
+  yon: 'dikeyden' | 'yataydan'
+  s: number // ışığın hat boyunca akış süresi (sn), 3–6
+  g: number // gecikme (sn)
 }
 
-function parcalariUret(): Parca[] {
-  const r = tohumlu(20261201)
-  // Köşe damarları sol-üst için üretilir, AYNA ile diğer köşelere çevrilir: biri yan kenardan, biri üst kenardan girer
-  const kose = (ad: string, x: string, y: string, hiza: string): Parca => {
-    const tanim: Array<[Nokta, number, number, number]> = [
-      [[0, 60 + r() * 50], 12 + r() * 22, 330 + r() * 60, 3.4],
-      [[70 + r() * 60, 0], 62 + r() * 20, 270 + r() * 60, 2.6],
-    ]
-    const damarlar = tanim.map(([b, a, boy, k], i) => {
-      const d = damarUret(r, b, a, boy, k)
-      return { ...d, isik: true, ikincil: i === 1 }
-    })
-    return { ad, x, y, w: '42%', h: '42%', vb: [400, 400], hiza, kose: true, damarlar }
-  }
-  const kenar = (ad: string, x: string, y: string, w: string, h: string, vb: [number, number], hiza: string, bas: Nokta, aci: number): Parca => {
-    const d = damarUret(r, bas, aci, 250 + r() * 50, 2.6)
-    return { ad, x, y, w, h, vb, hiza, kose: false, damarlar: [{ ...d, isik: true, ikincil: true }] }
-  }
-  return [
-    kose('sol-ust', '0', '0', 'xMinYMin meet'),
-    kose('sag-ust', '58%', '0', 'xMaxYMin meet'),
-    kose('sol-alt', '0', '58%', 'xMinYMax meet'),
-    kose('sag-alt', '58%', '58%', 'xMaxYMax meet'),
-    kenar('sol', '0', '30%', '28%', '40%', [300, 400], 'xMinYMid meet', [0, 200], -8 + r() * 16),
-    kenar('sag', '72%', '30%', '28%', '40%', [300, 400], 'xMaxYMid meet', [300, 200], 172 + r() * 16),
-    kenar('ust', '30%', '0', '40%', '28%', [400, 300], 'xMidYMin meet', [200, 0], 82 + r() * 16),
-    kenar('alt', '30%', '72%', '40%', '28%', [400, 300], 'xMidYMax meet', [200, 300], -98 + r() * 16),
+// Çizime göre üç hat: sol-üst L, sağda üstten gelip aşağı inen, sol-altta aşağı inip sağa dönen
+const HATLAR: Hat[] = [
+  { ad: 'sol-ust', ayna: 'sol-ust', dikey: (_w, h) => h * 0.25, yatay: w => w * 0.15, yon: 'dikeyden', s: 4.2, g: 0.4 },
+  { ad: 'sag', ayna: 'sag-ust', dikey: (_w, h) => h * 0.45, yatay: w => w * 0.12, yon: 'yataydan', s: 5.6, g: 3.1 },
+  { ad: 'sol-alt', ayna: 'sol-alt', dikey: (_w, h) => h * 0.3, yatay: w => w * 0.2, yon: 'dikeyden', s: 3.6, g: 6.3 },
+]
+
+const y1 = (n: number) => Math.round(n * 10) / 10
+
+/**
+ * Bir hattın üç borusu (sol-üst köşe koordinatları). i = 0 kenara en yakın (dış, büyük yarıçaplı) boru.
+ * Dirsek merkezi C (her iki eksende aynı) üç boru için ortak: yaylar aynı merkezli, aralıklar korunur.
+ */
+function borular(o: Olcu, dikey: number, yatay: number, yon: Hat['yon']) {
+  const aralik = o.t * 1.6 // boru ekseni arası: kalınlık + %60 boşluk
+  const genislik = o.t * 3 + o.t * 0.6 * 2 // üç borunun toplam eni
+  const ic = o.e + o.t / 2 + 2 * aralik // içteki borunun ekseni
+  const C = ic + o.r // dirsek merkezi
+  // Uçlar yatık kesileceği için yollar kesim çizgisinin biraz ötesine uzar
+  const uzat = genislik * EGIM + 2
+  const yollar = [0, 1, 2].map(i => {
+    const ofs = o.e + o.t / 2 + i * aralik
+    const R = C - ofs
+    const Y = dikey + uzat
+    const X = yatay + uzat
+    return yon === 'dikeyden'
+      ? `M${y1(ofs)} ${y1(Y)}V${y1(C)}A${y1(R)} ${y1(R)} 0 0 1 ${y1(C)} ${y1(ofs)}H${y1(X)}`
+      : `M${y1(X)} ${y1(ofs)}H${y1(C)}A${y1(R)} ${y1(R)} 0 0 0 ${y1(ofs)} ${y1(C)}V${y1(Y)}`
+  })
+  // Dirsek (nabız için): dıştaki borunun yayı
+  const R0 = C - (o.e + o.t / 2)
+  const dirsek = `M${y1(o.e + o.t / 2)} ${y1(C)}A${y1(R0)} ${y1(R0)} 0 0 1 ${y1(C)} ${y1(o.e + o.t / 2)}`
+  // Kırpma: L bölgesini kapsayan çokgen; iki uçta -12° yatık kesim
+  const dis = o.e + genislik
+  const kirp = [
+    [0, 0],
+    [yatay + dis * EGIM, 0],
+    [yatay, dis],
+    [C + o.t, C + o.t],
+    [dis, dikey],
+    [0, dikey + dis * EGIM],
   ]
+    .map(([x, y]) => `${y1(x)},${y1(y)}`)
+    .join(' ')
+  return { yollar, dirsek, kirp }
 }
 
-/** Köşe aynası: sol-üst için üretilen parçayı ilgili köşeye çevirir. */
-const AYNA: Record<string, string | undefined> = {
-  'sag-ust': 'translate(400 0) scale(-1 1)',
-  'sol-alt': 'translate(0 400) scale(1 -1)',
-  'sag-alt': 'translate(400 400) scale(-1 -1)',
+/** Sol-üst koordinatlarını ilgili köşeye çeviren dönüşüm. */
+function aynala(ayna: Hat['ayna'], w: number, h: number): string | undefined {
+  if (ayna === 'sag-ust') return `translate(${w} 0) scale(-1 1)`
+  if (ayna === 'sol-alt') return `translate(0 ${h}) scale(1 -1)`
+  return undefined
+}
+
+/** Pencere ölçüsü (yalnız resize'da güncellenir; animasyon döngüsü yok). */
+function usePencere() {
+  const [boyut, setBoyut] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
+  useEffect(() => {
+    let zaman = 0
+    const guncelle = () => {
+      window.clearTimeout(zaman)
+      zaman = window.setTimeout(() => setBoyut({ w: window.innerWidth, h: window.innerHeight }), 120)
+    }
+    window.addEventListener('resize', guncelle)
+    return () => {
+      window.removeEventListener('resize', guncelle)
+      window.clearTimeout(zaman)
+    }
+  }, [])
+  return boyut
 }
 
 export default function DamarArkaPlan({ yogunluk = 'canli', hiz = false, className = '' }: Props) {
-  const parcalar = useMemo(parcalariUret, [])
+  const { w, h } = usePencere()
+  const o = w <= 640 ? TELEFON : MASAUSTU
   const sakin = yogunluk === 'sakin'
-  let koseNo = 0
 
   return (
     <div className={`damar-ap damar-${yogunluk}${hiz ? ' hizli' : ''} ${className}`} aria-hidden="true">
       <div className="damar-hale" />
-      <svg className="damar-svg" width="100%" height="100%" focusable="false">
+      <svg className="damar-svg" width={w} height={h} viewBox={`0 0 ${w} ${h}`} focusable="false">
         <defs>
-          <filter id="damar-isima" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="2.4" />
+          <filter id="damar-isima" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="2.2" />
           </filter>
+          {HATLAR.map(hat => {
+            const { kirp } = borular(o, hat.dikey(w, h), hat.yatay(w, h), hat.yon)
+            return (
+              <clipPath key={hat.ad} id={`boru-kirp-${hat.ad}`}>
+                <polygon points={kirp} />
+              </clipPath>
+            )
+          })}
         </defs>
-        {parcalar.map(p => {
-          const n = p.kose ? koseNo++ : -1
+        {HATLAR.map((hat, n) => {
+          const { yollar, dirsek } = borular(o, hat.dikey(w, h), hat.yatay(w, h), hat.yon)
+          const dongu = (hat.s / 0.4) * (sakin ? 1.6 : 1)
+          const z = { '--c': `${dongu.toFixed(2)}s`, '--g': `${(-hat.g).toFixed(2)}s`, '--t': `${o.t}px` } as CSSProperties
           return (
-            <svg key={p.ad} className={`damar-parca ${p.kose ? 'damar-kose' : 'damar-orta'}`} x={p.x} y={p.y} width={p.w} height={p.h} viewBox={`0 0 ${p.vb[0]} ${p.vb[1]}`} preserveAspectRatio={p.hiza} overflow="visible">
-              <g transform={AYNA[p.ad]}>
-                {p.damarlar.map((d, i) => {
-                  // sakin: yalnız köşelerin ana damarında ışık (4 ışık), daha seyrek
-                  const isikVar = d.isik && (!sakin || (p.kose && i === 0))
-                  const z = { '--s': `${d.s.toFixed(2)}s`, '--c': `${((d.s / 0.4) * (sakin ? 1.6 : 1)).toFixed(2)}s`, '--g': `${(-d.g).toFixed(2)}s` } as CSSProperties
-                  return (
-                    <g key={i} className={`damar${isikVar ? ' isikli' : ''}`} style={z}>
-                      {/* Gövde ayrı grupta: düşük opaklık ve aydınlanma yalnız damara uygulanır, ışığı söndürmez */}
-                      <g className="damar-govde">
-                        {d.cizgiler.map((c, j) => (
-                          <path key={j} className="damar-cizgi" d={c.d} strokeWidth={yuvarla(c.w)} />
-                        ))}
-                      </g>
-                      {p.kose && i === 0 && (
-                        <path className="damar-nabiz" d={d.yol} strokeWidth={d.kalin * 2.6} style={{ '--n': n } as CSSProperties} />
-                      )}
-                      {isikVar && (
-                        <g className={`damar-isik-g${d.ikincil ? ' ikincil' : ''}`}>
-                          <path className="damar-isik-hale" d={d.yol} pathLength={100} strokeWidth={d.kalin * 2.8} />
-                          <path className="damar-isik" d={d.yol} pathLength={100} strokeWidth={d.kalin * 1.1} />
-                        </g>
-                      )}
+            <g key={hat.ad} className="boru-hat" style={z} transform={aynala(hat.ayna, w, h)}>
+              <g clipPath={`url(#boru-kirp-${hat.ad})`}>
+                {/* Gövde: koyu kenar + lacivert dolgu + ortadan geçen açık parlama (silindir hissi) */}
+                <g className="boru-govde">
+                  {yollar.map((d, i) => (
+                    <g key={i}>
+                      <path className="boru-kenar" d={d} />
+                      <path className="boru-dolgu" d={d} />
+                      <path className="boru-parlama" d={d} />
                     </g>
-                  )
-                })}
+                  ))}
+                </g>
+                <path className="damar-nabiz boru-nabiz" d={dirsek} style={{ '--n': n } as CSSProperties} />
+                {/* Işık: borunun içinden, üç boruda 0.2 sn arayla peş peşe */}
+                <g className="damar-isik-g">
+                  {yollar.map((d, i) => (
+                    <g key={i} style={{ '--gi': `${(i * 0.2).toFixed(2)}s` } as CSSProperties}>
+                      <path className="damar-isik-hale" d={d} pathLength={100} />
+                      <path className="damar-isik" d={d} pathLength={100} />
+                    </g>
+                  ))}
+                </g>
               </g>
-            </svg>
+            </g>
           )
         })}
       </svg>

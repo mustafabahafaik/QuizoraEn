@@ -1134,7 +1134,7 @@
 
 /* Masaüstü / projeksiyon: sayfa kaymaz, paneller kendi içinde kayar */
 @media (min-width: 1024px) {
-  .sn-sinif .icerik { height: 100%; display: flex; flex-direction: column; padding: 0 40px; }
+  .sn-sinif .icerik { height: 100%; display: flex; flex-direction: column; padding: 0 56px; } /* boru hatlarının içinde */
   .sn-sinif .ust-bar { padding-left: 0; padding-right: 0; }
   .sn-lobi, .sn-yaris, .sn-sonuc { flex: 1; min-height: 0; padding: 0 0 24px; }
   .sn-lobi { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: minmax(0, 1fr) auto; gap: 18px 36px; }
@@ -1166,13 +1166,15 @@
   .sn-ad { flex: 1; width: auto; }
 }
 
-/* ---------- DamarArkaPlan: kenarda kırmızı hâle + lacivert damarlar + akan ışık (ayarlar tema.css) ---------- */
+/* ---------- DamarArkaPlan: kenarda kırmızı hâle + lacivert boru hatları + akan ışık (ayarlar tema.css) ---------- */
 .damar-ap {
   position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict;
   /* Yoğunluk çarpanları (tema.css'teki ayarlar aynen kalır, burada ölçeklenir) */
   --dy-kirmizi: 1; --dy-opaklik: 1; --dy-ek: 0; --dy-hiz: 1;
   --d-kirmizi: var(--marka);
   --d-renk: var(--damar-renk);
+  --d-kenar: #1E2170;     /* borunun hafif koyu kenarı */
+  --d-parlama: #5A5FD0;   /* boru boyunca ortadan geçen açık parlama (silindir hissi) */
   --d-isik: var(--damar-isik-renk);
   --d-g: calc(var(--damar-kirmizi-guc) * var(--dy-kirmizi) + var(--dy-ek));
   --d-b: var(--damar-bant-genislik);
@@ -1187,7 +1189,7 @@
   --d-k2: color-mix(in srgb, var(--d-kirmizi) calc(var(--d-g) * 25%), transparent);
 }
 .damar-sakin { --dy-kirmizi: .6; --dy-opaklik: .65; }
-.damar-gece { --dy-kirmizi: 1.35; --dy-opaklik: 1.4; --d-kirmizi: var(--marka-koyu); --d-renk: #6A6FE0; --d-isik: #B8BCFF; }
+.damar-gece { --dy-kirmizi: 1.35; --dy-opaklik: 1.4; --d-kirmizi: var(--marka-koyu); --d-renk: #6A6FE0; --d-kenar: #3B40A8; --d-parlama: #C2C5FF; --d-isik: #B8BCFF; }
 .damar-ap.hizli { --dy-hiz: 2.5; --dy-ek: .06; }
 
 /* Katman 1: kenarlardan içeri sönen kırmızı; köşelerde ek yumuşak eliptik bulut (sert bant yok) */
@@ -1205,40 +1207,37 @@
   transition: opacity .6s;
 }
 
-/* Katman 2: damarlar; aynı kenar maskesiyle merkeze doğru söner (yalnız kırmızı bandın içinde) */
-.damar-svg {
-  position: absolute; inset: 0; display: block; overflow: visible;
-  --d-m: calc(var(--d-b) * 1.15);
-  -webkit-mask-image: linear-gradient(to right, #000, transparent var(--d-m)), linear-gradient(to left, #000, transparent var(--d-m)),
-    linear-gradient(to bottom, #000, transparent var(--d-m)), linear-gradient(to top, #000, transparent var(--d-m));
-  mask-image: linear-gradient(to right, #000, transparent var(--d-m)), linear-gradient(to left, #000, transparent var(--d-m)),
-    linear-gradient(to bottom, #000, transparent var(--d-m)), linear-gradient(to top, #000, transparent var(--d-m));
-}
-.damar-cizgi { fill: none; stroke: var(--d-renk); stroke-linecap: round; stroke-linejoin: round; }
-.damar-govde { opacity: calc(var(--damar-opaklik) * var(--dy-opaklik)); }
-/* Işık geçerken damar hafifçe aydınlanır (ışıkla aynı zaman çizelgesi) */
-.damar.isikli .damar-govde { animation: damarAydin calc(var(--c) / var(--d-hiz)) linear calc(var(--g) / var(--d-hiz)) infinite; }
+/* Katman 2: boru hatları. Her hat 3 paralel boru; gövde = koyu kenar + lacivert dolgu + ortadan geçen açık parlama */
+.damar-svg { position: absolute; inset: 0; display: block; overflow: visible; }
+.boru-kenar, .boru-dolgu, .boru-parlama { fill: none; stroke-linecap: butt; stroke-linejoin: round; }
+.boru-kenar { stroke: var(--d-kenar); stroke-width: var(--t); }
+.boru-dolgu { stroke: var(--d-renk); stroke-width: calc(var(--t) * .7); }
+.boru-parlama { stroke: var(--d-parlama); stroke-width: calc(var(--t) * .22); }
+.boru-govde { opacity: calc(var(--damar-opaklik) * var(--dy-opaklik)); }
+/* Işık geçerken boru hafifçe aydınlanır (ışıkla aynı zaman çizelgesi) */
+.boru-hat .boru-govde { animation: damarAydin calc(var(--c) / var(--d-hiz)) linear calc(var(--g) / var(--d-hiz)) infinite; }
+.boru-hat .boru-parlama { opacity: .6; animation: boruParla calc(var(--c) / var(--d-hiz)) linear calc(var(--g) / var(--d-hiz)) infinite; }
 
-/* Katman 3: akan ışık. Kısa parlak çekirdek + yumuşak hâle; yalnızca dashoffset ve opacity anime edilir */
+/* Katman 3: akan ışık, borunun içinden. Kısa parlak kapsül + ışıma; üç boruda 0.2 sn arayla. Yalnız dashoffset ve opacity */
 .damar-isik-hale, .damar-isik {
-  fill: none; stroke-linecap: round; stroke-dasharray: 6 200; stroke-dashoffset: 6; opacity: 0;
-  animation: damarAk calc(var(--c) / var(--d-hiz)) cubic-bezier(.45, .05, .4, 1) calc(var(--g) / var(--d-hiz)) infinite;
+  fill: none; stroke-linecap: round; stroke-dasharray: 5 200; stroke-dashoffset: 5; opacity: 0;
+  animation: damarAk calc(var(--c) / var(--d-hiz)) cubic-bezier(.45, .05, .4, 1) calc((var(--g) + var(--gi, 0s)) / var(--d-hiz)) infinite;
 }
-.damar-isik-hale { stroke: var(--d-isik); stroke-opacity: .6; }
-/* Çekirdek: ışık renginin parlak tonu (pembe zeminde saf beyaz kaybolur) */
-.damar-isik { stroke: color-mix(in srgb, var(--d-isik) 70%, #fff); }
-/* Ortak tek blur filtresi: yalnız geniş ekranda ve yalnız hâle çizgisinde */
+.damar-isik-hale { stroke: var(--d-isik); stroke-opacity: .65; stroke-width: calc(var(--t) * 1.8); }
+/* Çekirdek: beyaza yakın, borunun içinde kalacak incelikte */
+.damar-isik { stroke: color-mix(in srgb, var(--d-isik) 25%, #fff); stroke-width: calc(var(--t) * .55); }
+/* Ortak tek blur filtresi: yalnız geniş ekranda ve yalnız ışıma çizgisinde */
 @media (min-width: 768px) { .damar-isik-hale { filter: url(#damar-isima); } }
-.damar-gece .damar-isik-hale { stroke-opacity: .7; }
+.damar-gece .damar-isik-hale { stroke-opacity: .8; }
 
-/* Nabız: 4 köşenin ana damarı sırayla (her ~12 sn'de bir köşe) bir kez parlar */
+/* Nabız: köşe dirsekleri sırayla (her ~12 sn'de bir) bir kez parlar */
 .damar-nabiz {
-  fill: none; stroke: var(--d-isik); stroke-linecap: round; opacity: 0;
-  animation: damarNabiz calc(48s / var(--d-hiz)) ease-out calc((var(--n) * 12s + 6s) / var(--d-hiz)) infinite;
+  fill: none; stroke: var(--d-isik); stroke-linecap: round; stroke-width: calc(var(--t) * 2.4); opacity: 0;
+  animation: damarNabiz calc(36s / var(--d-hiz)) ease-out calc((var(--n) * 12s + 6s) / var(--d-hiz)) infinite;
 }
 
 @keyframes damarAk {
-  0% { stroke-dashoffset: 6; opacity: 0; }
+  0% { stroke-dashoffset: 5; opacity: 0; }
   2% { opacity: 1; }
   36% { opacity: 1; }
   40% { stroke-dashoffset: -100; opacity: 0; }
@@ -1246,23 +1245,20 @@
 }
 @keyframes damarAydin {
   0%, 100% { opacity: calc(var(--damar-opaklik) * var(--dy-opaklik)); }
-  15% { opacity: calc(var(--damar-opaklik) * var(--dy-opaklik) * 1.9); }
+  15% { opacity: min(1, calc(var(--damar-opaklik) * var(--dy-opaklik) * 1.35)); }
   40% { opacity: calc(var(--damar-opaklik) * var(--dy-opaklik)); }
 }
+@keyframes boruParla { 0%, 100% { opacity: .6; } 15% { opacity: 1; } 40% { opacity: .6; } }
 @keyframes damarNabiz {
   0% { opacity: 0; }
-  1.5% { opacity: .55; }
-  4.5% { opacity: 0; }
+  2% { opacity: .5; }
+  6% { opacity: 0; }
   100% { opacity: 0; }
 }
 
-/* Telefon: kenar ortası damarları ve ikincil ışıklar yok (köşelerde 4 ışık kalır) */
-@media (max-width: 640px) {
-  .damar-orta, .damar-isik-g.ikincil { display: none; }
-}
-/* Hareketi azalt: damarlar ve hâle statik; ışık ve nabız tamamen kapalı */
+/* Hareketi azalt: borular ve hâle statik; ışık ve nabız tamamen kapalı */
 @media (prefers-reduced-motion: reduce) {
   .damar-isik-g, .damar-nabiz { display: none; }
-  .damar.isikli .damar-govde { animation: none; }
+  .boru-hat .boru-govde, .boru-hat .boru-parlama { animation: none; }
 }
 
