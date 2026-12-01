@@ -234,10 +234,10 @@
   .hizc-sag i::after { animation-name: hizc-isik-sag; }
   .hizc.koyu i::after { background: linear-gradient(90deg, transparent, #fff, transparent); --hc-isik: .4; }
   /* Marka motifi (açılış, menü): sol ve sağ kenarın dikey ortası. Maske yok: uçlar logodaki gibi -12° net kesik.
-     Şeritler devre hatları kadar silik lacivert; 6–9 sn'de bir üç şeritte 0.15 sn arayla kenardan içeri kırmızı ışık. */
+     Şeritler logodaki E gibi tam lacivert (#2E3192, opaklık 1); 6–9 sn'de bir üç şeritte 0.15 sn arayla kenardan içeri kırmızı ışık. */
   .hizc-motif { -webkit-mask-image: none; mask-image: none; --hc-dongu: 7s; --hc-gecikme: 1.2s; }
   .hizc-motif.hizc-sag { --hc-dongu: 8.5s; --hc-gecikme: 4.6s; } /* iki yan aynı anda yanmasın */
-  .hizc-motif i { overflow: visible; border-radius: 1.5px; background: color-mix(in srgb, var(--devre-cizgi) 22%, transparent); }
+  .hizc-motif i { overflow: visible; border-radius: 1.5px; background: var(--lacivert); opacity: 1; } /* logodaki E çizgileri gibi tam lacivert, net */
   .hizc-motif i::after {
     width: 34%; border-radius: 2px; --hc-isik: 1;
     background: linear-gradient(90deg, transparent, var(--devre-isik) 30%, color-mix(in srgb, var(--devre-isik) 55%, #fff) 55%, var(--devre-isik) 78%, transparent);

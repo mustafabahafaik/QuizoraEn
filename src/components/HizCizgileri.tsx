@@ -7,7 +7,7 @@ import type { CSSProperties } from 'react'
  * prefers-reduced-motion'da ışık hiç çizilmez, yalnız statik şeritler kalır (tema.css).
  *
  * `motif`: açılış/menüde sol ve sağ kenarın dikey ortasındaki marka motifi. Maske yok (uçlar -12° net kesik),
- * lacivert şeritler devre hatları kadar silik; ara ara üç şeritte peş peşe kırmızı ışık geçer. ≤1024px'te gizli.
+ * şeritler logodaki E gibi tam lacivert ve net; ara ara üç şeritte peş peşe kırmızı ışık geçer. ≤1024px'te gizli.
  */
 export type HizKose = 'sol-ust' | 'sag-ust' | 'sol-alt' | 'sag-alt' | 'sol-kenar' | 'sag-kenar'
 
