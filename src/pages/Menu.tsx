@@ -119,7 +119,13 @@ export default function Menu() {
   const [kuruluyor, setKuruluyor] = useState(false)
   const [araniyor, setAraniyor] = useState(false)
   // Sınıf yarışı (öğretmen): pencere, 2× seçeneği (varsayılan açık, PROJE §5)
-  const [sinifAcik, setSinifAcik] = useState(false)
+  const [sinifAcik, setSinifAcik] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('sinif') === 'ac' // açılıştan "Sınıf yarışı başlat"
+    } catch {
+      return false
+    }
+  })
   const [sinifHiz, setSinifHiz] = useState(true)
   const [sinifKuruluyor, setSinifKuruluyor] = useState(false)
   const [sinifHata, setSinifHata] = useState<string | null>(null)
