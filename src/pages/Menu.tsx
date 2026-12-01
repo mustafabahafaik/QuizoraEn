@@ -7,7 +7,7 @@ import HizCizgileri from '../components/HizCizgileri'
 import DilAnahtari from '../components/DilAnahtari'
 import { BaglantiBandi, Yukleniyor } from '../components/Durum'
 import { GorevKarti, GorevPaneli } from '../components/Gorevler'
-import { IkArti, IkDefter, IkGrafik, IkSimsek } from '../components/Ikon'
+import { IkArti, IkDefter, IkGrafik, IkKisiler, IkSimsek } from '../components/Ikon'
 import KademeRozet from '../components/KademeRozet'
 import Logo, { GeriButonu } from '../components/Logo'
 import SesButonu from '../components/SesButonu'
@@ -117,6 +117,11 @@ export default function Menu() {
   const [hata, setHata] = useState<string | null>(null)
   const [kuruluyor, setKuruluyor] = useState(false)
   const [araniyor, setAraniyor] = useState(false)
+  // Sınıf yarışı (öğretmen): pencere, 2× seçeneği (varsayılan açık, PROJE §5)
+  const [sinifAcik, setSinifAcik] = useState(false)
+  const [sinifHiz, setSinifHiz] = useState(true)
+  const [sinifKuruluyor, setSinifKuruluyor] = useState(false)
+  const [sinifHata, setSinifHata] = useState<string | null>(null)
   const [defterSayi, setDefterSayi] = useState<number | null>(null)
   const gorev = useGorevler()
   const [panelAcik, setPanelAcik] = useState(() => {
@@ -257,6 +262,27 @@ export default function Menu() {
     } catch (e) {
       setHata(hataMesaji(e))
       setKuruluyor(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!sinifAcik) return
+    const tus = (e: KeyboardEvent) => e.key === 'Escape' && setSinifAcik(false)
+    window.addEventListener('keydown', tus)
+    return () => window.removeEventListener('keydown', tus)
+  }, [sinifAcik])
+
+  /** Öğretmen sınıf yarışı açar: kendisi oyuncu değildir, /sinif/:code projeksiyon ekranına gider. */
+  async function sinifKur() {
+    if (!secili || sinifKuruluyor) return
+    setSinifKuruluyor(true)
+    setSinifHata(null)
+    try {
+      const { code } = await api.createClassGame(secim, { speedupEnabled: sinifHiz })
+      git(`/sinif/${code}`)
+    } catch (e) {
+      setSinifHata(hataMesaji(e))
+      setSinifKuruluyor(false)
     }
   }
 
@@ -487,6 +513,10 @@ export default function Menu() {
             </Button>
           </form>
           {hata && <div className="hata-kutu" style={{ margin: 0 }} role="alert">{hata}</div>}
+          <button type="button" className="sinif-link" aria-haspopup="dialog" onClick={() => setSinifAcik(true)}>
+            <IkKisiler boyut={18} />
+            {t('sinif.menuDugme')} <span aria-hidden="true">→</span>
+          </button>
         </div>
 
         <div className="lider kart">
@@ -512,6 +542,42 @@ export default function Menu() {
           )}
         </div>
       </div>
+      {sinifAcik && (
+        <div className="sinif-pencere" role="dialog" aria-modal="true" aria-labelledby="sinif-baslik">
+          <button type="button" className="sp-perde" aria-label={t('ortak.kapat')} onClick={() => setSinifAcik(false)} />
+          <div className="sp-kart kart">
+            <div className="kart-bant">
+              <span className="kb-baslik">
+                <span id="sinif-baslik">{t('sinif.baslik')}</span>
+              </span>
+            </div>
+            <div className="sp-govde">
+              <p className="sp-alt">{t('sinif.aciklama')}</p>
+              {secili ? (
+                <Cip dolu>{seviyeEtiketi(seviye, konu ?? null, t('konu.karisik'))}</Cip>
+              ) : (
+                <p className="sp-uyari">{t('sinif.onceKonu')}</p>
+              )}
+              <div className="sp-satir">
+                <span>
+                  <b>{t('sinif.hizModu')}</b>
+                  <small>{t('sinif.hizModuAlt')}</small>
+                </span>
+                <button type="button" role="switch" aria-checked={sinifHiz} aria-label={t('sinif.hizModu')} className={`anahtar${sinifHiz ? ' acik' : ''}`} onClick={() => setSinifHiz(h => !h)}>
+                  <i />
+                </button>
+              </div>
+              {sinifHata && <div className="hata-kutu" style={{ margin: 0 }} role="alert">{sinifHata}</div>}
+              <Button onClick={sinifKur} disabled={!secili || sinifKuruluyor} ikonSol={<IkKisiler boyut={20} />}>
+                {t(sinifKuruluyor ? 'sinif.aciliyor' : 'sinif.ac')}
+              </Button>
+              <Button tur="uc" onClick={() => setSinifAcik(false)}>
+                {t('ortak.vazgec')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
       {panelAcik && (
         <GorevPaneli
           veri={gorev.veri}

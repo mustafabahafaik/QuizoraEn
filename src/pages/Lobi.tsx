@@ -94,9 +94,13 @@ export default function Lobi() {
   }, [oyuncuSayisi, efekt])
   const katilmaLinki = `${window.location.origin}/join/${oyun?.code ?? code}`
 
-  // Geri sayım bitince oyuna, oyun bitmişse sonuca geç.
+  // Geri sayım bitince oyuna, oyun bitmişse sonuca geç. Sınıf yarışının öğretmeni oyuncu değildir: kendi ekranına.
   useEffect(() => {
     if (!oyun) return
+    if (oyun.mode === 'class' && userId && oyun.hostId === userId) {
+      git(`/sinif/${oyun.code}`, { replace: true })
+      return
+    }
     if (sayac.phase === 'oyun') git(`/oyun/${oyun.code}`, { replace: true })
     else if (oyun.status === 'finished') git(`/sonuc/${oyun.code}`, { replace: true })
   }, [sayac.phase, oyun, git])
