@@ -98,6 +98,18 @@ export const tr = {
   'menu.kimseYok': 'Henüz kimse yarışmadı. İlk sen ol!',
   'menu.rutbeAtladin': 'Rütbe atladın!',
   'menu.yeniRutben': 'Yeni rütben: {rutbe}',
+  'menu.adim1': 'Seviyeni seç',
+  'menu.adim2': 'Konunu seç',
+  'menu.adim3': 'Nasıl oynamak istersin?',
+  'menu.hemenKatilAlt': 'Seviyendeki açık bir lobiye hemen gir',
+  'menu.lobiKurAlt': 'Arkadaşlarına kod gönder, birlikte yarışın',
+  'menu.kodVarMi': 'Kodun var mı?',
+  'menu.kodVarMiAlt': 'Arkadaşının lobisine kodla katıl',
+  'menu.sinifKartBaslik': 'Sınıf yarışı başlat (öğretmen)',
+  'menu.sinifKartAlt': 'Projeksiyonda lobi aç, öğrenciler QR ile katılsın',
+  'menu.dogruluk': '%{n}',
+  'menu.dogrulukAria': 'Bu konuda doğruluğun %{n}',
+  'menu.secimOzeti': 'Seçimin',
 
   // Lobi
   'lobi.paylasKod': 'Lobi kodu: {kod}',

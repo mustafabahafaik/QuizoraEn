@@ -99,6 +99,18 @@ export const en: Record<Anahtar, string> = {
   'menu.kimseYok': 'Nobody has raced yet. Be the first!',
   'menu.rutbeAtladin': 'You ranked up!',
   'menu.yeniRutben': 'New rank: {rutbe}',
+  'menu.adim1': 'Choose your level',
+  'menu.adim2': 'Choose your topic',
+  'menu.adim3': 'How do you want to play?',
+  'menu.hemenKatilAlt': 'Jump straight into an open lobby at your level',
+  'menu.lobiKurAlt': 'Send your friends a code and race together',
+  'menu.kodVarMi': 'Got a code?',
+  'menu.kodVarMiAlt': 'Join a friend’s lobby with a code',
+  'menu.sinifKartBaslik': 'Start a class race (teacher)',
+  'menu.sinifKartAlt': 'Open a lobby on the projector; students join by QR',
+  'menu.dogruluk': '{n}%',
+  'menu.dogrulukAria': 'Your accuracy on this topic: {n}%',
+  'menu.secimOzeti': 'Your pick',
 
   // Lobby
   'lobi.paylasKod': 'Lobby code: {kod}',

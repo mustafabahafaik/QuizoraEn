@@ -12,10 +12,12 @@ import { IkArti, IkDefter, IkGrafik, IkKisiler, IkSimsek } from '../components/I
 import KademeRozet from '../components/KademeRozet'
 import Logo, { GeriButonu } from '../components/Logo'
 import SesButonu from '../components/SesButonu'
-import { SEVIYELER, seviyeAdAnahtari, seviyeEtiketi, seviyeKod, seviyeMi } from '../components/Seviyeler'
+import { SEVIYELER, SeviyeRozeti, seviyeAdAnahtari, seviyeEtiketi, seviyeKod, seviyeMi } from '../components/Seviyeler'
 import { getMistakeSummary } from '../hooks/defter'
 import { BONUS_ID, claimDailyTask, gorevHataMetni, sessizHata } from '../hooks/gorevler'
 import { hamMesaj, hataMesaji } from '../hooks/hata'
+import { KOD_ONEKI } from '../hooks/kod'
+import { getPerformance, yuzdeYaz } from '../hooks/performans'
 import { useDil } from '../hooks/useDil'
 import { useGorevler } from '../hooks/useGorevler'
 import { useSes } from '../hooks/useSes'
@@ -23,6 +25,7 @@ import { useSession } from '../hooks/useSession'
 import { etikettenAnahtar, rutbeAdi } from '../hooks/rutbe'
 import { api } from '../lib/client'
 import type { GlobalRow, MyStats, Seviye, TopicInfo } from '../types'
+import '../styles/menu.css'
 
 const K_SEVIYE = 'quizoraen.seviye' // açılıştaki seviye kartlarıyla ortak
 const KOD_HARF = /[^ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/g
@@ -130,6 +133,8 @@ export default function Menu() {
   const [sinifKuruluyor, setSinifKuruluyor] = useState(false)
   const [sinifHata, setSinifHata] = useState<string | null>(null)
   const [defterSayi, setDefterSayi] = useState<number | null>(null)
+  /** Konu → kendi doğruluk yüzdesi (o seviyede çözdüğü soru varsa). */
+  const [dogruluk, setDogruluk] = useState<Record<string, number>>({})
   const gorev = useGorevler()
   const [panelAcik, setPanelAcik] = useState(() => {
     try {
@@ -172,6 +177,23 @@ export default function Menu() {
       iptal = true
     }
   }, [seviye, konuDeneme])
+
+  useEffect(() => {
+    let iptal = false
+    setDogruluk({})
+    getPerformance({ level: seviye, days: 365 }).then(
+      p => {
+        if (iptal) return
+        const m: Record<string, number> = {}
+        for (const k of p.byTopic) if (k.level === seviye && k.answered > 0) m[k.topic] = yuzdeYaz(k.accuracy)
+        setDogruluk(m)
+      },
+      () => {},
+    )
+    return () => {
+      iptal = true
+    }
+  }, [seviye])
 
   useEffect(() => {
     api.getMyStats().then(setStat, () => {})
@@ -230,7 +252,7 @@ export default function Menu() {
       git('/yanlislarim')
       return
     }
-    const hedef = id === 'quick1' ? '.hk-btn' : id === 'friends2' ? '.aksiyon' : '.kat-izgara'
+    const hedef = id === 'quick1' ? '#mn-adim3' : id === 'friends2' ? '.mn-secenekler' : '.mn-konular'
     window.setTimeout(() => document.querySelector(hedef)?.scrollIntoView({ block: 'center', behavior: azHareket() ? 'auto' : 'smooth' }), 60)
   }
 
@@ -313,13 +335,41 @@ export default function Menu() {
       setHata(t('menu.kodUzunluk'))
       return
     }
-    git(`/join/QZ-${kod}`)
+    git(`/join/${KOD_ONEKI}${kod}`)
   }
 
   if (loading || !profile) return <Yukleniyor />
 
   const toplamSoru = konular?.reduce((t, k) => t + k.questionCount, 0) ?? 0
   const karisikOynanir = toplamSoru >= SORU_SAYISI
+
+  // Seçim özeti: "A2 · Past Simple · 10 soru" (seçim yoksa ipucu)
+  const ozet = secili ? (
+    <>
+      <span className="mn-ozet-rozet" aria-hidden="true">
+        <SeviyeRozeti level={seviye} />
+      </span>
+      <span className="sr-only">{seviyeKod(seviye)} · </span>
+      <span>
+        <span lang={konu ? 'en' : undefined}>{konu ?? t('konu.karisik')}</span>
+        {' · '}
+        {t('lobi.soruSayisi', { n: SORU_SAYISI })}
+      </span>
+    </>
+  ) : (
+    <span className="ipucu">{t('menu.konuSecIpucu')}</span>
+  )
+  const hemenKatilDugme = (
+    <Button
+      className={`hk-btn${araniyor ? ' araniyor' : ''}`}
+      onClick={hemenKatil}
+      disabled={!secili || kuruluyor}
+      aria-busy={araniyor}
+      ikonSol={araniyor ? <span className="hk-mini" aria-hidden="true" /> : <IkSimsek />}
+    >
+      {t(araniyor ? 'menu.rakipAraniyor' : 'menu.hemenKatil')}
+    </Button>
+  )
 
   return (
     <main className="sayfa mn-sayfa">
@@ -331,204 +381,226 @@ export default function Menu() {
       {/* Marka motifi: logodaki E'nin üç çizgisi, sol ve sağ kenarın ortasında (≤1024px gizli) */}
       <HizCizgileri kose="sol-kenar" ust="orta" boyut={120} kalin={6} ara={5} motif />
       <HizCizgileri kose="sag-kenar" ust="orta" boyut={120} kalin={6} ara={5} motif />
-      <div className="icerik">
-        <header className="ust-bar">
+      <div className="icerik mn-icerik">
+        <header className="ust-bar mn-ust">
           <div className="ust-sol">
-          <GeriButonu onClick={() => git('/')} etiket={t('ortak.acilisaDon')} />
-          <Logo className="mn-logo" />
-          <Link to="/profil" className="ben-bar" aria-label={t('menu.profiliDuzenle')}>
-            <Avatar avatarKey={profile.avatarKey} photoUrl={profile.photoUrl} ad={profile.displayName} boyut={36} ben />
-            <div>
-              <div className="ad">{profile.displayName}</div>
-              <div className="ben-alt">{t('menu.profiliDuzenle')}</div>
-            </div>
-          </Link>
+            <GeriButonu onClick={() => git('/')} etiket={t('ortak.acilisaDon')} />
+            <Logo className="mn-logo" />
+            <Link to="/profil" className="ben-bar" aria-label={t('menu.profiliDuzenle')}>
+              <Avatar avatarKey={profile.avatarKey} photoUrl={profile.photoUrl} ad={profile.displayName} boyut={36} ben />
+              <div>
+                <div className="ad">{profile.displayName}</div>
+                <div className="ben-alt">{t('menu.profiliDuzenle')}</div>
+              </div>
+            </Link>
           </div>
           <div className="ust-sag">
-          {stat && (
-            <span key={parla} ref={xpHedef} className={`rank-cip${parla ? ' parla' : ''}`} aria-label={t('menu.rutbeAria', { rutbe: rutbeAdi(stat.rankLabel, stat.rankKey), xp: xpGoster ?? stat.xp })}>
-              <KademeRozet rankKey={stat.rankKey} label={stat.rankLabel} />
-              <span className="rc-etiket">{rutbeAdi(stat.rankLabel, stat.rankKey)} · </span>
-              {t('ortak.xp', { xp: xpGoster ?? stat.xp })}
-            </span>
-          )}
-          <DilAnahtari />
-          <SesButonu />
+            {stat && (
+              <span key={parla} ref={xpHedef} className={`rank-cip${parla ? ' parla' : ''}`} aria-label={t('menu.rutbeAria', { rutbe: rutbeAdi(stat.rankLabel, stat.rankKey), xp: xpGoster ?? stat.xp })}>
+                <KademeRozet rankKey={stat.rankKey} label={stat.rankLabel} />
+                <span className="rc-etiket">{rutbeAdi(stat.rankLabel, stat.rankKey)} · </span>
+                {t('ortak.xp', { xp: xpGoster ?? stat.xp })}
+              </span>
+            )}
+            <DilAnahtari />
+            <SesButonu />
           </div>
         </header>
 
         <div className="mn-ust-kartlar">
-        {stat && (
-          <div className="kart ilerleme-kart" ref={yedekHedef}>
-            <KademeRozet rankKey={stat.rankKey} boyut={36} label={stat.rankLabel} />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-baseline justify-between gap-2 text-[13px] font-semibold">
-                <span>{rutbeAdi(stat.rankLabel, stat.rankKey)}</span>
-                <span className="text-[color:var(--soluk)]">
-                  {stat.nextRankLabel ? t('menu.sonrakiRutbe', { rutbe: rutbeAdi(stat.nextRankLabel), xp: stat.xpToNext ?? 0 }) : t('menu.enUstRutbe')}
-                </span>
-              </div>
-              <div className="xp-cubuk">
-                <i style={{ width: `${stat.progressPct}%` }} />
-              </div>
-            </div>
-            <Link to="/performans" className="analiz-link">
-              {t('menu.analizim')} <span aria-hidden="true">→</span>
-            </Link>
-          </div>
-        )}
-        <GorevKarti veri={gorev.veri} tamam={gorev.tamam} kalanMs={gorev.kalanMs} bekleyen={gorev.bekleyen} onAc={() => setPanelAcik(true)} />
-        </div>
-
-        <div className="px-5" style={{ marginTop: 18 }}>
-          <h1 className="baslik">
-            {t('menu.baslik1')}{' '}
-            <br />
-            {t('menu.baslik2')}<em>.</em>
-          </h1>
-          <p className="alt-metin">{t('menu.altSeviye', { seviye: seviyeKod(seviye), ad: t(seviyeAdAnahtari(seviye)) })}</p>
-        </div>
-
-        <div className="sinav-sec seviye-sec" role="tablist" aria-label={t('acilis.seviyeSec')}>
-          {SEVIYELER.map(s => (
-            <button key={s} type="button" role="tab" className={`sv-${s}`} aria-selected={seviye === s} aria-label={`${seviyeKod(s)} · ${t(seviyeAdAnahtari(s))}`} onClick={() => seviyeDegis(s)}>
-              <b>{seviyeKod(s)}</b>
-              <span>{t(seviyeAdAnahtari(s))}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="kat-izgara konu-izgara" key={seviye} aria-busy={konular === null && !konuHata}>
-          {konuHata ? (
-            <div className="hata-kutu konu-hata" role="alert">
-              {t('ortak.yuklenemedi')}{' '}
-              <button type="button" className="underline" onClick={() => setKonuDeneme(n => n + 1)}>
-                {t('ortak.tekrarDene')}
-              </button>
-            </div>
-          ) : konular === null ? (
-            Array.from({ length: 5 }, (_, i) => <span key={i} className={`kat kat-iskelet${i === 0 ? ' genis' : ''}`} aria-hidden="true" />)
-          ) : (
-            <>
-              <button
-                type="button"
-                className="kat genis karisik"
-                aria-pressed={konu === null}
-                disabled={!karisikOynanir}
-                onClick={() => setKonu(null)}
-              >
-                <span className="kat-ust">
-                  <span className="kat-ikon">
-                    <IkKaristir />
+          {stat && (
+            <div className="kart ilerleme-kart" ref={yedekHedef}>
+              <KademeRozet rankKey={stat.rankKey} boyut={36} label={stat.rankLabel} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2 text-[13px] font-semibold">
+                  <span>{rutbeAdi(stat.rankLabel, stat.rankKey)}</span>
+                  <span className="text-[color:var(--soluk)]">
+                    {stat.nextRankLabel ? t('menu.sonrakiRutbe', { rutbe: rutbeAdi(stat.nextRankLabel), xp: stat.xpToNext ?? 0 }) : t('menu.enUstRutbe')}
                   </span>
-                  <b>{t('konu.karisik')}</b>
-                </span>
-                <span className="kat-ad">{karisikOynanir ? t('konu.karisikAlt', { n: toplamSoru }) : t('konu.yakinda')}</span>
-              </button>
-              {konular.map(k => (
-                <button
-                  key={k.topic}
-                  type="button"
-                  className={`kat konu${k.playable ? '' : ' yakinda'}`}
-                  aria-pressed={konu === k.topic}
-                  disabled={!k.playable}
-                  onClick={() => setKonu(k.topic)}
-                >
-                  <b lang="en">{k.topic}</b>
-                  <span className="kat-ad">{k.playable ? t('konu.soruSayisi', { n: k.questionCount }) : t('konu.yakinda')}</span>
+                </div>
+                <div className="xp-cubuk">
+                  <i style={{ width: `${stat.progressPct}%` }} />
+                </div>
+              </div>
+              <Link to="/performans" className="analiz-link">
+                {t('menu.analizim')} <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          )}
+          <GorevKarti veri={gorev.veri} tamam={gorev.tamam} kalanMs={gorev.kalanMs} bekleyen={gorev.bekleyen} onAc={() => setPanelAcik(true)} />
+        </div>
+
+        <div className="mn-adimlar">
+          <h1 className="sr-only">
+            {t('menu.baslik1')} {t('menu.baslik2')}
+          </h1>
+
+          {/* 1 · Seviye */}
+          <section className="mn-adim" aria-labelledby="mn-adim1">
+            <h2 id="mn-adim1" className="mn-adim-bas">
+              <span className="no" aria-hidden="true">1</span>
+              {t('menu.adim1')}
+            </h2>
+            <div className="sinav-sec seviye-sec" role="tablist" aria-labelledby="mn-adim1">
+              {SEVIYELER.map(s => (
+                <button key={s} type="button" role="tab" className={`sv-${s}`} aria-selected={seviye === s} aria-label={`${seviyeKod(s)} · ${t(seviyeAdAnahtari(s))}`} onClick={() => seviyeDegis(s)}>
+                  <b>{seviyeKod(s)}</b>
+                  <span>{t(seviyeAdAnahtari(s))}</span>
                 </button>
               ))}
-            </>
-          )}
-        </div>
+            </div>
+          </section>
 
-        <div className="dagilim" aria-live="polite" key={`${seviye}|${konu === undefined ? '-' : (konu ?? '*')}`}>
-          {secili ? (
-            <>
-              <Cip dolu>{seviyeEtiketi(seviye, konu ?? null, t('konu.karisik'))}</Cip>
-              <Cip>{t('lobi.soruSayisi', { n: SORU_SAYISI })}</Cip>
-            </>
-          ) : (
-            <span className="ipucu">{t('menu.konuSecIpucu')}</span>
-          )}
+          {/* 2 · Konu */}
+          <section className="mn-adim" aria-labelledby="mn-adim2">
+            <h2 id="mn-adim2" className="mn-adim-bas">
+              <span className="no" aria-hidden="true">2</span>
+              {t('menu.adim2')}
+            </h2>
+            <div className="kat-izgara mn-konular" key={seviye} aria-busy={konular === null && !konuHata}>
+              {konuHata ? (
+                <div className="hata-kutu konu-hata" role="alert">
+                  {t('ortak.yuklenemedi')}{' '}
+                  <button type="button" className="underline" onClick={() => setKonuDeneme(n => n + 1)}>
+                    {t('ortak.tekrarDene')}
+                  </button>
+                </div>
+              ) : konular === null ? (
+                Array.from({ length: 6 }, (_, i) => <span key={i} className="kat kat-iskelet" aria-hidden="true" />)
+              ) : (
+                <>
+                  <button type="button" className={`kat karisik${karisikOynanir ? '' : ' yakinda'}`} aria-pressed={konu === null} disabled={!karisikOynanir} onClick={() => setKonu(null)}>
+                    <span className="kat-ust">
+                      <span className="kat-ikon">
+                        <IkKaristir />
+                      </span>
+                      <b>{t('konu.karisik')}</b>
+                    </span>
+                    <span className="kat-alt">
+                      <span className="kat-ad">{karisikOynanir ? t('konu.karisikAlt', { n: toplamSoru }) : t('konu.yakinda')}</span>
+                    </span>
+                  </button>
+                  {konular.map(k => {
+                    const d = k.playable ? dogruluk[k.topic] : undefined
+                    return (
+                      <button key={k.topic} type="button" className={`kat konu${k.playable ? '' : ' yakinda'}`} aria-pressed={konu === k.topic} disabled={!k.playable} onClick={() => setKonu(k.topic)}>
+                        <b lang="en">{k.topic}</b>
+                        <span className="kat-alt">
+                          <span className="kat-ad">{k.playable ? t('konu.soruSayisi', { n: k.questionCount }) : t('konu.yakinda')}</span>
+                          {d !== undefined && (
+                            <span className="kat-yuzde" aria-label={t('menu.dogrulukAria', { n: d })}>
+                              {t('menu.dogruluk', { n: d })}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </>
+              )}
+            </div>
+          </section>
+
+          {/* 3 · Nasıl oynanır */}
+          <section className="mn-adim" aria-labelledby="mn-adim3">
+            <h2 id="mn-adim3" className="mn-adim-bas">
+              <span className="no" aria-hidden="true">3</span>
+              {t('menu.adim3')}
+            </h2>
+            <p className="mn-ozet" aria-live="polite">
+              {ozet}
+            </p>
+            <div className="mn-secenekler">
+              <div className="mn-secenek mn-secenek-ana">
+                <span className="mn-secenek-ikon" aria-hidden="true">
+                  <IkSimsek />
+                </span>
+                <p>{t('menu.hemenKatilAlt')}</p>
+                {hemenKatilDugme}
+              </div>
+              <div className="mn-secenek">
+                <span className="mn-secenek-ikon" aria-hidden="true">
+                  <IkArti />
+                </span>
+                <p>{t('menu.lobiKurAlt')}</p>
+                <Button tur="uc" onClick={lobiKur} disabled={!secili || kuruluyor || araniyor} ikonSol={<IkKisiler boyut={20} />}>
+                  {t(kuruluyor ? 'menu.lobiKuruluyor' : 'menu.lobiKur')}
+                </Button>
+              </div>
+            </div>
+            {hata && (
+              <div className="hata-kutu" style={{ margin: 0 }} role="alert">
+                {hata}
+              </div>
+            )}
+            <form
+              className="kart mn-kod-kart"
+              onSubmit={e => {
+                e.preventDefault()
+                katil()
+              }}
+            >
+              <div className="mn-kart-metin">
+                <h3>{t('menu.kodVarMi')}</h3>
+                <p>{t('menu.kodVarMiAlt')}</p>
+              </div>
+              <div className="katil-satir">
+                <label className="kod-giris">
+                  <b>{KOD_ONEKI}</b>
+                  <input
+                    placeholder={t('menu.kodYerTutucu')}
+                    maxLength={4}
+                    aria-label={t('menu.lobiKodu')}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    enterKeyHint="go"
+                    value={kod}
+                    onChange={e => setKod(e.target.value.toUpperCase().replace(KOD_HARF, '').slice(0, 4))}
+                  />
+                </label>
+                <Button type="submit" tur="iki" blok={false}>
+                  {t('menu.katil')}
+                </Button>
+              </div>
+            </form>
+            <div className="kart mn-sinif-kart">
+              <span className="mn-secenek-ikon" aria-hidden="true">
+                <IkKisiler boyut={24} />
+              </span>
+              <div className="mn-kart-metin">
+                <h3>{t('menu.sinifKartBaslik')}</h3>
+                <p>{t('menu.sinifKartAlt')}</p>
+              </div>
+              <Button tur="iki" blok={false} aria-haspopup="dialog" onClick={() => setSinifAcik(true)}>
+                {t('acilis.sinifBaslat')}
+              </Button>
+            </div>
+          </section>
         </div>
 
         <div className="mn-kartlar">
-        <Link to="/yanlislarim" className="defter-kart" aria-label={defterSayi ? t('menu.yanlislarimAria', { n: defterSayi }) : t('menu.yanlislarim')}>
-          <span className="defter-ikon">
-            <IkDefter />
-          </span>
-          <span className="defter-metin">
-            <b>{t('menu.yanlislarim')}</b>
-            <small>{defterSayi === null ? '…' : t(defterSayi === 0 ? 'menu.defterTemiz' : 'menu.tekrarCoz')}</small>
-          </span>
-          {defterSayi !== null && defterSayi > 0 && <span className="defter-rozet">{defterSayi}</span>}
-          <span className="defter-ok" aria-hidden="true">›</span>
-        </Link>
-        <Link to="/performans" className="defter-kart perf-kart" aria-label={t('menu.performansAria')}>
-          <span className="defter-ikon">
-            <IkGrafik />
-          </span>
-          <span className="defter-metin">
-            <b>{t('menu.performansim')}</b>
-            <small>{t('menu.akilliAnaliz')}</small>
-          </span>
-          <span className="defter-ok" aria-hidden="true">›</span>
-        </Link>
-        </div>
-
-        <div className="aksiyon">
-          <Button
-            className={`hk-btn${araniyor ? ' araniyor' : ''}`}
-            onClick={hemenKatil}
-            disabled={!secili || kuruluyor}
-            aria-busy={araniyor}
-            aria-describedby={secili ? undefined : 'hk-ipucu'}
-            ikonSol={araniyor ? <span className="hk-mini" aria-hidden="true" /> : <IkSimsek />}
-          >
-            {t(araniyor ? 'menu.rakipAraniyor' : 'menu.hemenKatil')}
-          </Button>
-          {!secili && (
-            <span id="hk-ipucu" className="hk-ipucu">
-              {t('menu.onceAlanSec')}
+          <Link to="/yanlislarim" className="defter-kart" aria-label={defterSayi ? t('menu.yanlislarimAria', { n: defterSayi }) : t('menu.yanlislarim')}>
+            <span className="defter-ikon">
+              <IkDefter />
             </span>
-          )}
-          <div className="ayrac" aria-hidden="true">
-            <span>{t('menu.arkadaslarinla')}</span>
-          </div>
-          <Button onClick={lobiKur} disabled={!secili || kuruluyor || araniyor} ikonSol={<IkArti />}>
-            {t(kuruluyor ? 'menu.lobiKuruluyor' : 'menu.lobiKur')}
-          </Button>
-          <form
-            className="katil-satir"
-            onSubmit={e => {
-              e.preventDefault()
-              katil()
-            }}
-          >
-            <label className="kod-giris">
-              <b>QZ-</b>
-              <input
-                placeholder={t('menu.kodYerTutucu')}
-                maxLength={4}
-                aria-label={t('menu.lobiKodu')}
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                enterKeyHint="go"
-                value={kod}
-                onChange={e => setKod(e.target.value.toUpperCase().replace(KOD_HARF, '').slice(0, 4))}
-              />
-            </label>
-            <Button type="submit" tur="iki" blok={false}>
-              {t('menu.katil')}
-            </Button>
-          </form>
-          {hata && <div className="hata-kutu" style={{ margin: 0 }} role="alert">{hata}</div>}
-          <button type="button" className="sinif-link" aria-haspopup="dialog" onClick={() => setSinifAcik(true)}>
-            <IkKisiler boyut={18} />
-            {t('sinif.menuDugme')} <span aria-hidden="true">→</span>
-          </button>
+            <span className="defter-metin">
+              <b>{t('menu.yanlislarim')}</b>
+              <small>{defterSayi === null ? '…' : t(defterSayi === 0 ? 'menu.defterTemiz' : 'menu.tekrarCoz')}</small>
+            </span>
+            {defterSayi !== null && defterSayi > 0 && <span className="defter-rozet">{defterSayi}</span>}
+            <span className="defter-ok" aria-hidden="true">›</span>
+          </Link>
+          <Link to="/performans" className="defter-kart perf-kart" aria-label={t('menu.performansAria')}>
+            <span className="defter-ikon">
+              <IkGrafik />
+            </span>
+            <span className="defter-metin">
+              <b>{t('menu.performansim')}</b>
+              <small>{t('menu.akilliAnaliz')}</small>
+            </span>
+            <span className="defter-ok" aria-hidden="true">›</span>
+          </Link>
         </div>
 
         <div className="lider kart">
@@ -553,6 +625,12 @@ export default function Menu() {
             ))
           )}
         </div>
+      </div>
+
+      {/* Telefon (≤640px): seçim özeti + Hemen Katıl ekranın altına yapışık (safe-area uyumlu) */}
+      <div className="mn-alt-cubuk">
+        <p className="mn-ozet">{ozet}</p>
+        {hemenKatilDugme}
       </div>
       {sinifAcik && (
         <div className="sinif-pencere" role="dialog" aria-modal="true" aria-labelledby="sinif-baslik">
