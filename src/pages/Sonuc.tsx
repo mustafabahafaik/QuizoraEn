@@ -4,6 +4,7 @@ import Avatar from '../components/Avatar'
 import Button from '../components/Button'
 import { Konfeti, MARKA_KONFETI } from '../components/CalismaPaneli'
 import HizCizgileri from '../components/HizCizgileri'
+import DamarArkaPlan from '../components/DamarArkaPlan'
 import { BaglantiBandi, HataEkrani, Yukleniyor } from '../components/Durum'
 import { Tac } from '../components/Ikon'
 import KademeRozet from '../components/KademeRozet'
@@ -159,6 +160,7 @@ export default function Sonuc() {
 
   return (
     <main className="sayfa sn-sayfa">
+      <DamarArkaPlan yogunluk="canli" />
       <BaglantiBandi />
       <div className="icerik">
         <section className="kazanan">

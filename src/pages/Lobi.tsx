@@ -5,6 +5,7 @@ import Avatar from '../components/Avatar'
 import Button from '../components/Button'
 import Cip from '../components/Cip'
 import HizCizgileri from '../components/HizCizgileri'
+import DamarArkaPlan from '../components/DamarArkaPlan'
 import { BaglantiBandi, HataEkrani, Yukleniyor } from '../components/Durum'
 import { BaslamaHalkasi, Radar } from '../components/HizliBekleme'
 import { IkGeri, IkKopya, IkSimsek, IkTik } from '../components/Ikon'
@@ -276,8 +277,7 @@ export default function Lobi() {
   return (
     <main className={`sayfa lb-sayfa${acik ? ' lb-acik' : ''}`}>
       <BaglantiBandi />
-      <HizCizgileri kose="sag-kenar" ust={404} boyut={220} />
-      <HizCizgileri kose="sol-kenar" ust={476} boyut={220} />
+      <DamarArkaPlan yogunluk="canli" />
       <div className="icerik">
         <header className="ust-bar">
           <button type="button" className="geri-btn" aria-label={t('ortak.anaMenuyeDon')} onClick={geri}>

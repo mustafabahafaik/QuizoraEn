@@ -4,7 +4,7 @@ import Avatar, { AVATAR_KEYS } from '../components/Avatar'
 import AvatarSecici from '../components/AvatarSecici'
 import Button from '../components/Button'
 import DilAnahtari from '../components/DilAnahtari'
-import HizCizgileri from '../components/HizCizgileri'
+import DamarArkaPlan from '../components/DamarArkaPlan'
 import { BaglantiBandi, Yukleniyor } from '../components/Durum'
 import { IkKamera, IkOk } from '../components/Ikon'
 import KademeRozet from '../components/KademeRozet'
@@ -111,8 +111,7 @@ export default function Profil() {
   return (
     <main className="sayfa pf-sayfa">
       <BaglantiBandi />
-      <HizCizgileri kose="sag-kenar" ust={116} boyut={200} />
-      <HizCizgileri kose="sol-kenar" ust={300} boyut={150} />
+      <DamarArkaPlan yogunluk="sakin" />
       <div className="icerik">
         <UstBar
           sag={<span className="etiket">{t(yeni ? 'profil.adim1' : 'profil.etiket')}</span>}

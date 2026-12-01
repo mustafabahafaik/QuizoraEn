@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import HizCizgileri from '../components/HizCizgileri'
+import DamarArkaPlan from '../components/DamarArkaPlan'
 import { BaglantiBandi } from '../components/Durum'
 import { IkOk } from '../components/Ikon'
 import Avatar from '../components/Avatar'
@@ -136,8 +136,7 @@ export default function Acilis() {
   return (
     <main className="sayfa lp-sayfa">
       <BaglantiBandi />
-      <HizCizgileri kose="sag-kenar" ust={150} boyut={170} />
-      <HizCizgileri kose="sol-alt" boyut={200} />
+      <DamarArkaPlan yogunluk="canli" />
       <div className="lp-ust">
         <UstBar
           sag={

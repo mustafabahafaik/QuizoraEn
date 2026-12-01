@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import CalismaPaneli, { DefterTemiz } from '../components/CalismaPaneli'
-import HizCizgileri from '../components/HizCizgileri'
+import DamarArkaPlan from '../components/DamarArkaPlan'
 import { HataEkrani, Yukleniyor } from '../components/Durum'
 import { getMistakes, tekrarSec, type MistakeItem } from '../hooks/defter'
 import { useDil } from '../hooks/useDil'
@@ -44,7 +44,7 @@ export default function Coz() {
 
   return (
     <main className="sayfa cz-sayfa">
-      <HizCizgileri kose="sag-kenar" ust={300} boyut={200} soluk />
+      <DamarArkaPlan yogunluk="sakin" />
       <div className="icerik">
         {sorular.length === 0 ? (
           <DefterTemiz onDon={() => git('/menu')} />

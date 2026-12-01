@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Button from '../components/Button'
-import HizCizgileri from '../components/HizCizgileri'
+import DamarArkaPlan from '../components/DamarArkaPlan'
 import { DogrulukHalkasi, HaftalikGrafik } from '../components/Grafikler'
 import { IkAlev, IkGeri, IkGrafik } from '../components/Ikon'
 import SesButonu from '../components/SesButonu'
@@ -81,7 +81,7 @@ export default function Performans() {
 
   return (
     <main className="sayfa pr-sayfa">
-      <HizCizgileri kose="sag-kenar" ust={240} boyut={200} soluk />
+      <DamarArkaPlan yogunluk="sakin" />
       <div className="icerik">
         <header className="ust-bar">
           <button type="button" className="geri-btn" aria-label={t('ortak.anaMenuyeDon')} onClick={() => git('/menu')}>
